@@ -1,0 +1,2495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QURICK Admin Panel — Store Management</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #1C375B; color: #0F172A; }
+    .brand-bg { background-color: #1C375B; }
+    .brand-text { color: #1C375B; }
+    .fade-up { animation: fadeUp .22s ease-out both; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .card-hover { transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+    .card-hover:hover { transform: translateY(-2px); box-shadow: 0 10px 24px -10px rgba(26,40,109,.18); border-color: #CBD5E1; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .rte-content { outline: none; line-height: 1.7; color: #1E293B; }
+    .rte-content:empty::before { content: attr(data-placeholder); color: #94A3B8; pointer-events: none; }
+    .rte-content h2 { font-size: 1.25rem; font-weight: 800; color: #0F172A; margin: 0.75rem 0 0.35rem; }
+    .rte-content h3 { font-size: 1.05rem; font-weight: 700; color: #1C375B; margin: 0.6rem 0 0.3rem; }
+    .rte-content ul { list-style: disc; padding-left: 1.5rem; margin: 0.45rem 0; }
+    .rte-content ol { list-style: decimal; padding-left: 1.5rem; margin: 0.45rem 0; }
+    .rte-content li { margin: 0.2rem 0; }
+    .rte-content blockquote { border-left: 4px solid #1C375B; background: #F8FAFC; padding: 0.6rem 0.9rem; margin: 0.6rem 0; border-radius: 0 0.75rem 0.75rem 0; color: #334155; font-style: italic; }
+    .rte-btn { min-width: 34px; height: 34px; padding: 0 8px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #334155; background: #FFFFFF; border: 1px solid #E2E8F0; transition: all .12s; cursor: pointer; }
+    .rte-btn:hover { background: #EAF0F7; color: #1C375B; border-color: #CBD5E1; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Navy Blue Header -->
+  <header class="sticky top-0 z-30 brand-bg text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <button id="backHomeBtn" type="button" class="hidden w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors shrink-0" aria-label="Back to All Services">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i>
+        </button>
+        <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+          <i data-lucide="shield-check" class="w-5 h-5 text-amber-300"></i>
+        </div>
+        <div class="min-w-0">
+          <div id="headerTitle" class="font-extrabold text-sm sm:text-base tracking-tight truncate">QURICK Admin</div>
+          <div id="headerSubtitle" class="text-[11px] text-white/75 truncate">All Services & Store Manager</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-300/30 text-emerald-200 text-[11px] font-bold">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Synced
+        </span>
+        <button id="resetDemoBtn" type="button" title="Reset sample data" class="px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Reset</span>
+        </button>
+        <div id="adminProfileWrap" class="hidden relative">
+          <button id="adminProfileBtn" type="button" aria-label="Admin profile" class="w-9 h-9 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm flex items-center justify-center shadow ring-2 ring-white/25 transition-colors">A</button>
+          <div id="adminProfileMenu" class="hidden absolute right-0 mt-2 w-56 bg-white text-slate-900 rounded-2xl shadow-xl border border-slate-200 overflow-hidden z-50">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-100">
+              <div class="text-xs font-extrabold text-[#1C375B] truncate" id="adminMenuEmail">Administrator</div>
+              <div class="text-[10px] font-bold text-emerald-600 mt-0.5 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Password Unlocked</div>
+            </div>
+            <button id="adminLogoutBtn" type="button" class="w-full px-4 py-2.5 text-left text-xs font-bold text-red-600 hover:bg-red-50 flex items-center gap-2">
+              <i data-lucide="log-out" class="w-4 h-4"></i> Sign Out
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
+
+    <!-- ==================== HUB: ALL SERVICES CARD VIEW ==================== -->
+    <section id="viewHub" class="space-y-5 fade-up">
+      <!-- Quick KPI Cards (White cards on Navy Blue background) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-white rounded-2xl border border-white/20 p-4 shadow-md">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Total Revenue</span>
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="indian-rupee" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiRevenue" class="text-xl sm:text-2xl font-extrabold text-slate-900">₹0</div>
+          <div class="text-[11px] text-emerald-600 font-semibold mt-0.5">Approved UPI orders</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-white/20 p-4 shadow-md">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pending Pay</span>
+            <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="clock" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiPending" class="text-xl sm:text-2xl font-extrabold text-amber-600">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Awaiting UTR check</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-white/20 p-4 shadow-md">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Students</span>
+            <span class="w-8 h-8 rounded-xl bg-[#EAF0F7] text-[#1C375B] flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiStudents" class="text-xl sm:text-2xl font-extrabold text-slate-900">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Registered accounts</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-white/20 p-4 shadow-md">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Active eBooks</span>
+            <span class="w-8 h-8 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center"><i data-lucide="book-open" class="w-4 h-4"></i></span>
+          </div>
+          <div id="kpiEbooks" class="text-xl sm:text-2xl font-extrabold text-slate-900">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Published on store</div>
+        </div>
+      </div>
+
+      <!-- All Services Card Grid (White cards on Navy Blue background) -->
+      <div class="space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <h1 class="text-base sm:text-lg font-extrabold text-white">All Management Services</h1>
+          <button id="hubAddEbookBtn" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold inline-flex items-center gap-1.5 shadow-md transition-colors">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add New eBook
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Service 1: Payments & UTR -->
+          <button type="button" data-open="payments" class="card-hover text-left bg-white rounded-2xl border border-white/20 p-5 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3 w-full">
+              <span class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"><i data-lucide="receipt-indian-rupee" class="w-6 h-6"></i></span>
+              <span id="badgePayments" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">0 Pending</span>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-slate-900">Payment Details & UTR</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Verify amount paid, 12-digit UTR number, payment screenshot & approve/reject orders.</p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-[#1C375B] pt-2 border-t border-slate-100">
+              <span>Open Verification</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+
+          <!-- Service 2: Manage eBooks -->
+          <button type="button" data-open="ebooks" class="card-hover text-left bg-white rounded-2xl border border-white/20 p-5 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3 w-full">
+              <span class="w-12 h-12 rounded-2xl bg-[#EAF0F7] text-[#1C375B] flex items-center justify-center shrink-0"><i data-lucide="book-plus" class="w-6 h-6"></i></span>
+              <span id="badgeEbooks" class="px-2.5 py-1 rounded-full bg-[#EAF0F7] text-[#1C375B] text-[11px] font-extrabold">0 eBooks</span>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-slate-900">Manage eBooks</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Add new eBooks, edit price/MRP, pages, author, category, and toggle Published or Draft.</p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-[#1C375B] pt-2 border-t border-slate-100">
+              <span>Add / Edit eBooks</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+
+          <!-- Service 3: Manage Banners -->
+          <button type="button" data-open="banners" class="card-hover text-left bg-white rounded-2xl border border-white/20 p-5 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3 w-full">
+              <span class="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0"><i data-lucide="images" class="w-6 h-6"></i></span>
+              <span id="badgeBanners" class="px-2.5 py-1 rounded-full bg-sky-50 text-sky-700 text-[11px] font-extrabold">0 Banners</span>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-slate-900">Banner Manager</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Add, change, activate or delete homepage slider banners, titles, badges & color themes.</p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-[#1C375B] pt-2 border-t border-slate-100">
+              <span>Change Banners</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+
+          <!-- Service 4: Discount & Coupons -->
+          <button type="button" data-open="coupons" class="card-hover text-left bg-white rounded-2xl border border-white/20 p-5 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3 w-full">
+              <span class="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0"><i data-lucide="ticket-percent" class="w-6 h-6"></i></span>
+              <span id="badgeCoupons" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">0 Active</span>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-slate-900">Discount & Coupons</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Create percent or flat coupon codes, track usage counts, and pause or delete offers.</p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-[#1C375B] pt-2 border-t border-slate-100">
+              <span>Manage Discounts</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+
+          <!-- Service 5: Students List -->
+          <button type="button" data-open="students" class="card-hover text-left bg-white rounded-2xl border border-white/20 p-5 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3 w-full">
+              <span class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"><i data-lucide="graduation-cap" class="w-6 h-6"></i></span>
+              <span id="badgeStudents" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-extrabold">0 Students</span>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-slate-900">Students List</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Search registered students, view email IDs, DOB, join dates & purchased eBooks count.</p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-[#1C375B] pt-2 border-t border-slate-100">
+              <span>View Students</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+
+          <!-- Service 6: Analytics -->
+          <button type="button" data-open="analytics" class="card-hover text-left bg-white rounded-2xl border border-white/20 p-5 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3 w-full">
+              <span class="w-12 h-12 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0"><i data-lucide="bar-chart-3" class="w-6 h-6"></i></span>
+              <span class="px-2.5 py-1 rounded-full bg-violet-50 text-violet-700 text-[11px] font-extrabold">Live</span>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-slate-900">Sales Analytics</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Visual breakdown of eBook sales, coupon redemptions, and revenue performance.</p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-[#1C375B] pt-2 border-t border-slate-100">
+              <span>View Reports</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+          <!-- Service 7: About Us & Site Info -->
+          <button type="button" data-open="about" class="card-hover text-left bg-white rounded-2xl border border-white/20 p-5 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3 w-full">
+              <span class="w-12 h-12 rounded-2xl bg-[#EAF0F7] text-[#1C375B] flex items-center justify-center shrink-0"><i data-lucide="info" class="w-6 h-6"></i></span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">Live Sync</span>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-slate-900">About Us &amp; Site Info</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Edit QURICK About Us heading, styled description, highlights, email &amp; WhatsApp.</p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-[#1C375B] pt-2 border-t border-slate-100">
+              <span>Edit About Us</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+          <!-- Service 8: Contact Us Page -->
+          <button type="button" data-open="contact" class="card-hover text-left bg-white rounded-2xl border border-white/20 p-5 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3 w-full">
+              <span class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="phone-call" class="w-6 h-6"></i></span>
+              <span class="px-2.5 py-1 rounded-full bg-[#EAF0F7] text-[#1C375B] text-[11px] font-extrabold">In-App View</span>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-slate-900">Contact Us Page</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Add Contact page link, PDF link or upload PDF — opens inside website with link hidden.</p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-[#1C375B] pt-2 border-t border-slate-100">
+              <span>Manage Contact Us</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+          <!-- Service 9: Website Pages (Sidebar & Footer) -->
+          <button type="button" data-open="pages" class="card-hover text-left bg-white rounded-2xl border border-white/20 p-5 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3 w-full">
+              <span class="w-12 h-12 rounded-2xl bg-[#EAF0F7] text-[#1C375B] flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-6 h-6"></i></span>
+              <span id="badgePages" class="px-2.5 py-1 rounded-full bg-[#EAF0F7] text-[#1C375B] text-[11px] font-extrabold">Pages CMS</span>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-slate-900">Website Pages (Sidebar &amp; Footer)</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Add new pages (Privacy, Terms, FAQ, etc.) with Blogger editor or PDF embed for sidebar &amp; footer labels.</p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-[#1C375B] pt-2 border-t border-slate-100">
+              <span>Manage Pages</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+          <!-- Service 10: Schedule & Publish Queue -->
+          <button type="button" data-open="schedule" class="card-hover text-left bg-white rounded-2xl border border-white/20 p-5 shadow-md flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-3 w-full">
+              <span class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-700 flex items-center justify-center shrink-0"><i data-lucide="calendar-clock" class="w-6 h-6"></i></span>
+              <span id="badgeSchedule" class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 text-[11px] font-extrabold">0 Scheduled</span>
+            </div>
+            <div>
+              <div class="font-extrabold text-base text-slate-900">Publish &amp; Live Schedule</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Schedule exact date &amp; time for new eBooks to go live automatically on QURICK.</p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-bold text-[#1C375B] pt-2 border-t border-slate-100">
+              <span>Open Scheduler</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SERVICE: PAYMENTS & UTR ==================== -->
+    <section id="viewPayments" class="hidden space-y-4 fade-up">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar" id="paymentFilters">
+          <button type="button" data-pf="all" class="pf-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-[#1C375B] text-white">All</button>
+          <button type="button" data-pf="Pending Admin Approval" class="pf-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-700">Pending</button>
+          <button type="button" data-pf="Approved" class="pf-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-700">Approved</button>
+          <button type="button" data-pf="Rejected" class="pf-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white border border-slate-200 text-slate-700">Rejected</button>
+        </div>
+        <div class="relative w-full sm:w-64">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="paymentSearch" type="text" placeholder="Search UTR, student, order..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20" />
+        </div>
+      </div>
+      <div id="paymentsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== SERVICE: MANAGE EBOOKS ==================== -->
+    <section id="viewEbooks" class="hidden space-y-5 fade-up">
+      <!-- Two Action Cards: Publish New eBook | Edit Existing eBooks -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <button id="addEbookBtn" type="button" class="card-hover text-left bg-gradient-to-br from-[#1C375B] to-[#264B7A] text-white rounded-2xl p-5 shadow-md flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-3 w-full">
+            <span class="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+              <i data-lucide="book-plus" class="w-6 h-6 text-amber-300"></i>
+            </span>
+            <span class="px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[10px] font-extrabold uppercase tracking-wide">New</span>
+          </div>
+          <div>
+            <div class="text-base font-extrabold">Publish New eBook</div>
+            <p class="text-xs text-white/80 mt-1 leading-relaxed">Add a fresh eBook with price, MRP, pages, cover theme & auto-generated unique URL.</p>
+          </div>
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-300">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Open Publish Form
+          </div>
+        </button>
+
+        <button id="focusEditEbooksBtn" type="button" class="card-hover text-left bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+          <div class="flex items-start justify-between gap-3 w-full">
+            <span class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i data-lucide="square-pen" class="w-6 h-6"></i>
+            </span>
+            <span id="editEbookCardBadge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold">0 Total</span>
+          </div>
+          <div>
+            <div class="text-base font-extrabold text-slate-900">Edit Existing eBooks</div>
+            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Update title, price/MRP, copy unique URL, switch Published/Draft or delete any eBook.</p>
+          </div>
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-[#1C375B]">
+            <i data-lucide="arrow-down" class="w-4 h-4"></i> Select eBook to Edit
+          </div>
+        </button>
+      </div>
+
+      <!-- Search & eBook Cards List -->
+      <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+        <div class="text-sm font-extrabold text-slate-900">All eBooks List</div>
+        <div class="flex items-center gap-2 flex-1 min-w-[220px] max-w-md justify-end">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="ebookSearch" type="text" placeholder="Search eBooks by title or author..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20" />
+          </div>
+          <button id="listAddEbookBtn" type="button" class="px-3.5 py-2 rounded-xl brand-bg hover:opacity-95 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm shrink-0">
+            <i data-lucide="plus" class="w-4 h-4"></i> Add eBook
+          </button>
+        </div>
+      </div>
+      <div id="ebooksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== SERVICE: BANNER MANAGER ==================== -->
+    <section id="viewBanners" class="hidden space-y-4 fade-up">
+      <div class="flex items-center justify-between gap-3">
+        <p class="text-xs sm:text-sm text-slate-600 font-medium">Homepage slider banners (active banners show on QURICK).</p>
+        <button id="addBannerBtn" type="button" class="px-4 py-2 rounded-xl brand-bg text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm hover:opacity-95 shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add Banner
+        </button>
+      </div>
+      <div id="bannersGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== SERVICE: DISCOUNT & COUPONS ==================== -->
+    <section id="viewCoupons" class="hidden space-y-4 fade-up">
+      <div class="flex items-center justify-between gap-3">
+        <p class="text-xs sm:text-sm text-slate-600 font-medium">Create discount codes & track total usage counts.</p>
+        <button id="addCouponBtn" type="button" class="px-4 py-2 rounded-xl brand-bg text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-sm hover:opacity-95 shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add Coupon
+        </button>
+      </div>
+      <div id="couponsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== SERVICE: STUDENTS LIST ==================== -->
+    <section id="viewStudents" class="hidden space-y-4 fade-up">
+      <div class="relative max-w-sm">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+        <input id="studentSearch" type="text" placeholder="Search student name or email..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20" />
+      </div>
+      <div class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 font-medium">Note: Password preview works only for local prototype accounts. In live production, always store hashed passwords and use reset links.</div>
+      <div id="studentsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== SERVICE: ANALYTICS ==================== -->
+    <section id="viewAnalytics" class="hidden space-y-4 fade-up">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <div class="font-extrabold text-sm text-slate-900 mb-3">Revenue & Orders Overview</div>
+          <div class="h-64"><canvas id="revenueChart"></canvas></div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="font-extrabold text-sm text-slate-900">Top Discount Codes</div>
+          <div id="analyticsCoupons" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+    <!-- ==================== SERVICE: ABOUT US & SITE INFO ==================== -->
+    <section id="viewAbout" class="hidden space-y-5 fade-up">
+      <form id="aboutForm" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4 text-sm">
+        <div class="flex items-center justify-between gap-2 flex-wrap border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Edit QURICK About Us Section</h2>
+            <p class="text-xs text-slate-500">Changes save to Supabase and appear live on the user website.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">Supabase Synced</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="abBadge" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Badge Label</label>
+            <input id="abBadge" type="text" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="About QURICK" />
+          </div>
+          <div>
+            <label for="abTitle" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Main Headline *</label>
+            <input id="abTitle" type="text" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="A Modern Learning Hub for eBooks & Exam Growth" />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="font-bold text-slate-700 block text-xs uppercase tracking-wider">About Us Description (Rich Text)</label>
+          <div class="flex flex-wrap items-center gap-1.5 p-2.5 rounded-t-xl bg-slate-50 border border-slate-300 border-b-0">
+            <button type="button" data-rte="undo" data-target="abBodyEditor" class="rte-btn" title="Undo"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-rte="redo" data-target="abBodyEditor" class="rte-btn" title="Redo"><i data-lucide="redo-2" class="w-3.5 h-3.5"></i></button>
+            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+            <button type="button" data-rte-block="h1" data-target="abBodyEditor" class="rte-btn text-[11px]" title="Heading 1">H1</button>
+            <button type="button" data-rte-block="h2" data-target="abBodyEditor" class="rte-btn text-[11px]" title="Heading 2">H2</button>
+            <button type="button" data-rte-block="h3" data-target="abBodyEditor" class="rte-btn text-[11px]" title="Heading 3">H3</button>
+            <button type="button" data-rte-block="p" data-target="abBodyEditor" class="rte-btn text-[11px]" title="Normal Text">P</button>
+            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+            <button type="button" data-rte="bold" data-target="abBodyEditor" class="rte-btn" title="Bold"><strong>B</strong></button>
+            <button type="button" data-rte="italic" data-target="abBodyEditor" class="rte-btn italic" title="Italic">I</button>
+            <button type="button" data-rte="underline" data-target="abBodyEditor" class="rte-btn underline" title="Underline">U</button>
+            <button type="button" data-rte="strikeThrough" data-target="abBodyEditor" class="rte-btn line-through" title="Strikethrough">S</button>
+            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+            <button type="button" data-rte="insertUnorderedList" data-target="abBodyEditor" class="rte-btn" title="Bullet Points"><i data-lucide="list" class="w-4 h-4"></i></button>
+            <button type="button" data-rte="insertOrderedList" data-target="abBodyEditor" class="rte-btn" title="Numbered List"><i data-lucide="list-ordered" class="w-4 h-4"></i></button>
+            <button type="button" data-rte-block="blockquote" data-target="abBodyEditor" class="rte-btn" title="Quote"><i data-lucide="quote" class="w-3.5 h-3.5"></i></button>
+            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+            <button type="button" data-rte="justifyLeft" data-target="abBodyEditor" class="rte-btn" title="Align Left"><i data-lucide="align-left" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-rte="justifyCenter" data-target="abBodyEditor" class="rte-btn" title="Align Center"><i data-lucide="align-center" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-rte="justifyRight" data-target="abBodyEditor" class="rte-btn" title="Align Right"><i data-lucide="align-right" class="w-3.5 h-3.5"></i></button>
+            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+            <button type="button" data-rte-link="abBodyEditor" class="rte-btn" title="Insert Link"><i data-lucide="link" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-rte-img="abBodyEditor" class="rte-btn" title="Insert Image URL"><i data-lucide="image" class="w-3.5 h-3.5"></i></button>
+            <label class="rte-btn cursor-pointer" title="Text Color"><span class="text-xs font-extrabold text-[#1C375B]">A</span><input type="color" value="#1C375B" data-rte-color="abBodyEditor" class="sr-only" /></label>
+            <button type="button" data-rte="removeFormat" data-target="abBodyEditor" class="rte-btn" title="Clear Formatting"><i data-lucide="eraser" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <div id="abBodyEditor" contenteditable="true" class="rte-content w-full min-h-[340px] max-h-[65vh] overflow-y-auto px-5 py-4 border border-slate-300 rounded-b-xl bg-white text-sm sm:text-base leading-relaxed focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]"></div>
+        </div>
+
+        <div class="space-y-2.5 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+          <div class="font-bold text-slate-700 text-xs uppercase tracking-wider">3 Key Highlights (Cards)</div>
+          <input id="abHigh1" type="text" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl bg-white text-xs sm:text-sm" placeholder="Highlight 1 (e.g. Instant PDF Access & Mobile-Friendly Reading)" />
+          <input id="abHigh2" type="text" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl bg-white text-xs sm:text-sm" placeholder="Highlight 2 (e.g. Verified Exam-Focused Study Material)" />
+          <input id="abHigh3" type="text" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl bg-white text-xs sm:text-sm" placeholder="Highlight 3 (e.g. Fast Support & Safe UPI Checkout)" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="abEmail" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Support Email</label>
+            <input id="abEmail" type="email" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" placeholder="support@qurick.in" />
+          </div>
+          <div>
+            <label for="abWhatsapp" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">WhatsApp Number (Optional)</label>
+            <input id="abWhatsapp" type="text" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" placeholder="+91 9876543210" />
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button type="submit" class="px-6 py-3 rounded-xl brand-bg text-white text-sm font-bold shadow-sm hover:opacity-95">Save About Us</button>
+        </div>
+      </form>
+    </section>
+    <!-- ==================== SERVICE: CONTACT US PAGE ==================== -->
+    <section id="viewContact" class="hidden space-y-5 fade-up">
+      <form id="contactForm" class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4 text-sm">
+        <div class="flex items-center justify-between gap-2 flex-wrap border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Contact Us Page Settings</h2>
+            <p class="text-xs text-slate-500">PDF or page link opens strictly inside your QURICK website — raw URL stays hidden from users.</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-extrabold">Supabase Synced</span>
+        </div>
+
+        <div>
+          <label for="ctTitle" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Page Title *</label>
+          <input id="ctTitle" type="text" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="Contact Us" />
+        </div>
+
+        <div class="rounded-2xl border border-[#C2D1E5] bg-[#EAF0F7]/60 p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="font-extrabold text-xs uppercase tracking-wider text-[#1C375B]">Embedded Page Link or PDF (Hidden from Users)</span>
+            <span class="px-2 py-0.5 rounded-full bg-white border border-[#C2D1E5] text-[#1C375B] text-[10px] font-bold">Opens Inside Website</span>
+          </div>
+          <div>
+            <label for="ctPdfUrl" class="font-bold text-slate-700 block mb-1 text-xs">PDF Link (Google Drive or Direct PDF URL)</label>
+            <input id="ctPdfUrl" type="url" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="https://drive.google.com/file/d/.../view" />
+          </div>
+          <div>
+            <label for="ctPageUrl" class="font-bold text-slate-700 block mb-1 text-xs">Or Contact Page Link (Optional URL)</label>
+            <input id="ctPageUrl" type="url" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="https://..." />
+          </div>
+          <div class="space-y-1.5">
+            <label class="font-bold text-slate-700 block text-xs">Or Direct Upload Contact PDF (Max 5 MB)</label>
+            <div class="flex items-center gap-2">
+              <label class="flex-1 flex items-center gap-2.5 px-4 py-2.5 border border-dashed border-slate-300 rounded-xl bg-white hover:bg-slate-50 cursor-pointer">
+                <i data-lucide="file-up" class="w-4 h-4 text-[#1C375B] shrink-0"></i>
+                <span id="ctPdfFileLabel" class="truncate text-slate-700 font-medium text-xs">Upload PDF File</span>
+                <input id="ctPdfFileInput" type="file" accept="application/pdf" class="hidden" />
+              </label>
+              <button id="ctClearPdfBtn" type="button" class="px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold shrink-0">Clear PDF</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="ctEmail" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Support Email (Fallback)</label>
+            <input id="ctEmail" type="email" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" placeholder="support@qurick.in" />
+          </div>
+          <div>
+            <label for="ctWhatsapp" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">WhatsApp Number (Fallback)</label>
+            <input id="ctWhatsapp" type="text" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" placeholder="+91 9876543210" />
+          </div>
+        </div>
+
+        <div>
+          <label for="ctHours" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Support Hours</label>
+          <input id="ctHours" type="text" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl" placeholder="Mon–Sat, 9:00 AM – 8:00 PM IST" />
+        </div>
+
+        <div>
+          <label for="ctDesc" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Short Intro Message</label>
+          <textarea id="ctDesc" rows="3" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm" placeholder="Have questions about eBooks, UPI payments, or your account?"></textarea>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button type="submit" class="px-6 py-3 rounded-xl brand-bg text-white text-sm font-bold shadow-sm hover:opacity-95">Save Contact Us</button>
+        </div>
+      </form>
+    </section>
+    <!-- ==================== SERVICE: WEBSITE PAGES MANAGER (BLOGGER CMS) ==================== -->
+    <section id="viewPages" class="hidden space-y-5 fade-up">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Website Pages (Sidebar &amp; Footer Labels)</h2>
+          <p class="text-xs text-slate-500">Create unlimited pages with Blogger-style editor or embedded PDF/page link.</p>
+        </div>
+        <button id="addNewPageBtn" type="button" class="px-4 py-2.5 rounded-xl brand-bg text-white text-xs sm:text-sm font-bold shadow-sm hover:opacity-95 inline-flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add New Page
+        </button>
+      </div>
+      <div id="pagesList" class="space-y-3"></div>
+    </section>
+    <!-- ==================== SERVICE: PUBLISH & LIVE SCHEDULE ==================== -->
+    <section id="viewSchedule" class="hidden space-y-5 fade-up">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Publish &amp; Live Schedule Queue</h2>
+          <p class="text-xs text-slate-500">Set future date &amp; time for any eBook — it goes live automatically at the scheduled time.</p>
+        </div>
+        <button id="schedAddNewBtn" type="button" class="px-4 py-2.5 rounded-xl brand-bg text-white text-xs sm:text-sm font-bold shadow-sm hover:opacity-95 inline-flex items-center gap-1.5">
+          <i data-lucide="calendar-plus" class="w-4 h-4"></i> Schedule New eBook
+        </button>
+      </div>
+      <div id="scheduleList" class="space-y-3"></div>
+    </section>
+
+    <!-- FULL-PAGE BLOGGER-STYLE CUSTOM PAGE EDITOR MODAL -->
+    <div id="pageEditorModal" class="hidden fixed inset-0 z-50 bg-[#F5F7FB] flex flex-col overflow-hidden">
+      <form id="pageEditorForm" class="flex-1 flex flex-col h-full w-full">
+        <div class="brand-bg text-white h-16 px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-sm">
+          <button type="button" data-close="pageEditorModal" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-white/15 text-sm font-semibold">
+            <i data-lucide="chevron-left" class="w-5 h-5"></i> Back
+          </button>
+          <h2 id="pageEditorModalTitle" class="font-extrabold text-sm sm:text-base">Add New Page</h2>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-extrabold">Save Page</button>
+        </div>
+        <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+          <div class="max-w-4xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4 text-sm">
+            <input type="hidden" id="pgId" />
+            <div>
+              <label for="pgTitle" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Page Title *</label>
+              <input id="pgTitle" required type="text" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-base font-bold focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="e.g. Privacy Policy, Terms & Conditions, Refund Policy" />
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="pgShowSidebar" type="checkbox" checked class="w-4 h-4 accent-[#1C375B] rounded" />
+                <span>Show in Sidebar / Nav Menu</span>
+              </label>
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="pgShowFooter" type="checkbox" checked class="w-4 h-4 accent-[#1C375B] rounded" />
+                <span>Show in Footer Labels (Bottom)</span>
+              </label>
+            </div>
+
+            <div class="rounded-2xl border border-[#C2D1E5] bg-[#EAF0F7]/50 p-4 space-y-2.5">
+              <div class="font-extrabold text-xs uppercase tracking-wider text-[#1C375B]">Optional: Embed PDF Link or Page Link (Hidden from Users)</div>
+              <input id="pgPdfUrl" type="url" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl bg-white text-xs sm:text-sm" placeholder="Google Drive PDF Link or Direct Page URL (leave empty to show rich text below)" />
+            </div>
+
+            <div class="space-y-1.5">
+              <label class="font-bold text-slate-700 block text-xs uppercase tracking-wider">Page Content (Blogger-Style Full Editor)</label>
+          <div class="flex flex-wrap items-center gap-1.5 p-2.5 rounded-t-xl bg-slate-50 border border-slate-300 border-b-0">
+            <button type="button" data-rte="undo" data-target="pgBodyEditor" class="rte-btn" title="Undo"><i data-lucide="undo-2" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-rte="redo" data-target="pgBodyEditor" class="rte-btn" title="Redo"><i data-lucide="redo-2" class="w-3.5 h-3.5"></i></button>
+            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+            <button type="button" data-rte-block="h1" data-target="pgBodyEditor" class="rte-btn text-[11px]" title="Heading 1">H1</button>
+            <button type="button" data-rte-block="h2" data-target="pgBodyEditor" class="rte-btn text-[11px]" title="Heading 2">H2</button>
+            <button type="button" data-rte-block="h3" data-target="pgBodyEditor" class="rte-btn text-[11px]" title="Heading 3">H3</button>
+            <button type="button" data-rte-block="p" data-target="pgBodyEditor" class="rte-btn text-[11px]" title="Normal Text">P</button>
+            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+            <button type="button" data-rte="bold" data-target="pgBodyEditor" class="rte-btn" title="Bold"><strong>B</strong></button>
+            <button type="button" data-rte="italic" data-target="pgBodyEditor" class="rte-btn italic" title="Italic">I</button>
+            <button type="button" data-rte="underline" data-target="pgBodyEditor" class="rte-btn underline" title="Underline">U</button>
+            <button type="button" data-rte="strikeThrough" data-target="pgBodyEditor" class="rte-btn line-through" title="Strikethrough">S</button>
+            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+            <button type="button" data-rte="insertUnorderedList" data-target="pgBodyEditor" class="rte-btn" title="Bullet Points"><i data-lucide="list" class="w-4 h-4"></i></button>
+            <button type="button" data-rte="insertOrderedList" data-target="pgBodyEditor" class="rte-btn" title="Numbered List"><i data-lucide="list-ordered" class="w-4 h-4"></i></button>
+            <button type="button" data-rte-block="blockquote" data-target="pgBodyEditor" class="rte-btn" title="Quote"><i data-lucide="quote" class="w-3.5 h-3.5"></i></button>
+            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+            <button type="button" data-rte="justifyLeft" data-target="pgBodyEditor" class="rte-btn" title="Align Left"><i data-lucide="align-left" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-rte="justifyCenter" data-target="pgBodyEditor" class="rte-btn" title="Align Center"><i data-lucide="align-center" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-rte="justifyRight" data-target="pgBodyEditor" class="rte-btn" title="Align Right"><i data-lucide="align-right" class="w-3.5 h-3.5"></i></button>
+            <span class="w-px h-5 bg-slate-300 mx-0.5"></span>
+            <button type="button" data-rte-link="pgBodyEditor" class="rte-btn" title="Insert Link"><i data-lucide="link" class="w-3.5 h-3.5"></i></button>
+            <button type="button" data-rte-img="pgBodyEditor" class="rte-btn" title="Insert Image URL"><i data-lucide="image" class="w-3.5 h-3.5"></i></button>
+            <label class="rte-btn cursor-pointer" title="Text Color"><span class="text-xs font-extrabold text-[#1C375B]">A</span><input type="color" value="#1C375B" data-rte-color="pgBodyEditor" class="sr-only" /></label>
+            <button type="button" data-rte="removeFormat" data-target="pgBodyEditor" class="rte-btn" title="Clear Formatting"><i data-lucide="eraser" class="w-3.5 h-3.5"></i></button>
+          </div>
+          <div id="pgBodyEditor" contenteditable="true" class="rte-content w-full min-h-[340px] max-h-[65vh] overflow-y-auto px-5 py-4 border border-slate-300 rounded-b-xl bg-white text-sm sm:text-base leading-relaxed focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]"></div>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+
+  </main>
+
+  <!-- ==================== FULL PAGE: EBOOK FORM ==================== -->
+  <div id="ebookModal" class="hidden fixed inset-0 z-50 bg-[#F5F7FB] flex flex-col overflow-hidden">
+    <form id="ebookForm" class="flex-1 flex flex-col h-full w-full">
+      <div class="brand-bg text-white h-16 px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-sm">
+        <button type="button" data-close="ebookModal" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-white/15 text-sm font-semibold">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i> Back
+        </button>
+        <h2 id="ebookModalTitle" class="font-extrabold text-sm sm:text-base">Add New eBook</h2>
+        <button type="button" data-close="ebookModal" class="p-2 rounded-lg hover:bg-white/15" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+        <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4 text-sm">
+          <input type="hidden" id="efId" />
+          <div>
+            <label for="efTitle" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">eBook Title *</label>
+            <input id="efTitle" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="e.g. Assam GK Complete Capsule" />
+          </div>
+          <div>
+            <label for="efAuthor" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Author *</label>
+            <input id="efAuthor" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="Priya Sen" />
+          </div>
+          <div>
+            <label for="efCategory" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Category *</label>
+            <input id="efCategory" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="Exam Prep" />
+          </div>
+          <div>
+            <label for="efPrice" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Price (₹) *</label>
+            <input id="efPrice" type="number" min="1" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="179" />
+          </div>
+          <div>
+            <label for="efMrp" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">MRP (₹) *</label>
+            <input id="efMrp" type="number" min="1" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="499" />
+          </div>
+          <div>
+            <label for="efUnits" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Total Pages *</label>
+            <input id="efUnits" type="number" min="1" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="164" />
+          </div>
+          <div>
+            <label for="efCover" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Cover Theme</label>
+            <select id="efCover" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]">
+              <option value="royal">Navy Blue</option>
+              <option value="emerald">Emerald Green</option>
+              <option value="amber">Amber Gold</option>
+            </select>
+          </div>
+          <div class="rounded-2xl border border-[#C2D1E5] bg-[#EAF0F7]/60 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <label for="efStatus" class="font-extrabold text-xs uppercase tracking-wider text-[#1C375B]">Publish &amp; Live Schedule</label>
+              <span class="px-2 py-0.5 rounded-full bg-white border border-[#C2D1E5] text-[#1C375B] text-[10px] font-bold">Auto-Live Timer</span>
+            </div>
+            <select id="efStatus" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]">
+              <option value="published">Published (Live Now)</option>
+              <option value="scheduled">Scheduled (Auto-Live at Set Date &amp; Time)</option>
+              <option value="draft">Draft (Hidden)</option>
+            </select>
+            <div id="efScheduleWrap" class="hidden space-y-1">
+              <label for="efPublishAt" class="font-bold text-slate-700 block text-xs">Set Live Date &amp; Time *</label>
+              <input id="efPublishAt" type="datetime-local" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" />
+              <p class="text-[11px] text-slate-500">Users will automatically see this eBook only after this exact date &amp; time.</p>
+            </div>
+          </div>
+          <div class="rounded-2xl border border-[#C2D1E5] bg-[#EAF0F7]/60 p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="font-extrabold text-xs uppercase tracking-wider text-[#1C375B]">Cover Thumbnail &amp; Ratio Guide</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-white border border-[#C2D1E5] text-[#1C375B] text-[10px] font-extrabold">Ratio 3:4 or 9:16 (PDF Page)</span>
+            </div>
+            <div>
+              <label for="efThumbUrl" class="font-bold text-slate-700 block mb-1 text-xs">Thumbnail Image Link (URL)</label>
+              <input id="efThumbUrl" type="url" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="https://... (direct image or Google Drive link)" />
+            </div>
+            <div class="flex items-center gap-3">
+              <img id="efThumbPreview" src="" alt="Cover Preview" class="hidden w-16 aspect-[3/4] object-cover rounded-lg border border-slate-300 bg-white shrink-0" />
+              <div class="text-[11px] text-slate-600 leading-relaxed">
+                <div id="efThumbRatioInfo" class="font-bold text-[#1C375B]">Recommended: 900×1200 px (3:4) or 1080×1920 px (9:16)</div>
+                <div>Or upload local image below (optional):</div>
+              </div>
+            </div>
+            <label class="flex items-center gap-3 px-4 py-2.5 border border-dashed border-slate-300 rounded-xl bg-white hover:bg-slate-50 cursor-pointer">
+              <i data-lucide="image-plus" class="w-4 h-4 text-[#1C375B] shrink-0"></i>
+              <span id="efThumbLabel" class="truncate text-slate-700 font-medium text-xs">Upload Image (optional)</span>
+              <input id="efThumbInput" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="font-extrabold text-xs uppercase tracking-wider text-slate-700">Supported Preview Photos (3 Links)</span>
+              <span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600 text-[10px] font-bold">9:16 Vertical Ratio</span>
+            </div>
+            <input id="efPreview1" type="url" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="Supported Photo 1 URL (https://...)" />
+            <input id="efPreview2" type="url" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="Supported Photo 2 URL (https://...)" />
+            <input id="efPreview3" type="url" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="Supported Photo 3 URL (https://...)" />
+          </div>
+
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span class="font-extrabold text-xs uppercase tracking-wider text-slate-700">eBook PDF Link (Google Drive / Direct)</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold">PDF Ratio: A4 (1:1.41)</span>
+            </div>
+            <input id="efPdfUrl" type="url" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="https://drive.google.com/file/d/.../view" />
+            <p class="text-[11px] text-slate-500">Set Google Drive sharing to <strong>Anyone with the link</strong> so buyers can view/download.</p>
+            <label class="flex items-center gap-3 px-4 py-2.5 border border-dashed border-slate-300 rounded-xl bg-white hover:bg-slate-50 cursor-pointer">
+              <i data-lucide="file-up" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+              <span id="efPdfLabel" class="truncate text-slate-700 font-medium text-xs">Or attach local PDF filename (optional)</span>
+              <input id="efPdfInput" type="file" accept="application/pdf" class="hidden" />
+            </label>
+          </div>
+          <div>
+            <label for="efUrl" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Unique eBook URL (Auto-Generated)</label>
+            <div class="flex items-center gap-2">
+              <input id="efUrl" readonly class="flex-1 min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-mono text-xs text-[#1C375B]" placeholder="https://qurickin.github.io/ebook/..." />
+              <button id="efCopyUrlBtn" type="button" class="px-4 py-2.5 rounded-xl bg-[#EAF0F7] text-[#1C375B] font-bold text-xs shrink-0 hover:opacity-90">Copy</button>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label class="font-bold text-slate-700 text-xs uppercase tracking-wider">Long Description (Rich Text)</label>
+              <button id="openFullDescEditorBtn" type="button" class="px-3 py-1.5 rounded-lg bg-[#EAF0F7] hover:bg-[#D6E2F0] text-[#1C375B] text-[11px] font-extrabold inline-flex items-center gap-1.5 transition-colors">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i> Full-Page Editor
+              </button>
+            </div>
+            <div id="efDescMiniBar" class="flex flex-wrap items-center gap-1.5 p-2 rounded-t-xl bg-slate-50 border border-slate-300 border-b-0">
+              <button type="button" data-rte="bold" data-target="efDescInline" class="rte-btn" title="Bold"><strong>B</strong></button>
+              <button type="button" data-rte="italic" data-target="efDescInline" class="rte-btn italic" title="Italic">I</button>
+              <button type="button" data-rte="underline" data-target="efDescInline" class="rte-btn underline" title="Underline">U</button>
+              <button type="button" data-rte="insertUnorderedList" data-target="efDescInline" class="rte-btn" title="Bullet Points"><i data-lucide="list" class="w-4 h-4"></i></button>
+              <button type="button" data-rte="insertOrderedList" data-target="efDescInline" class="rte-btn" title="Numbered List"><i data-lucide="list-ordered" class="w-4 h-4"></i></button>
+              <button type="button" data-rte-block="h3" data-target="efDescInline" class="rte-btn" title="Heading">H</button>
+              <button type="button" data-rte-block="blockquote" data-target="efDescInline" class="rte-btn" title="Quote"><i data-lucide="quote" class="w-3.5 h-3.5"></i></button>
+            </div>
+            <div id="efDescInline" contenteditable="true" data-placeholder="Write detailed eBook description with bold text, headings, and bullet points..." class="rte-content w-full min-h-[180px] max-h-[320px] overflow-y-auto px-4 py-3 border border-slate-300 rounded-b-xl bg-white text-sm focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]"></div>
+            <textarea id="efDesc" class="hidden"></textarea>
+            <div id="efDescStats" class="text-[11px] text-slate-500 font-medium text-right">0 words</div>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white border-t border-slate-200 px-4 sm:px-6 py-3.5 shrink-0">
+        <div class="max-w-2xl mx-auto grid grid-cols-2 gap-3">
+          <button type="button" data-close="ebookModal" class="w-full py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-700 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="w-full py-3 rounded-xl brand-bg text-white text-sm font-bold hover:opacity-95 shadow-sm">Save eBook</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== FULL PAGE: BANNER FORM ==================== -->
+  <div id="bannerModal" class="hidden fixed inset-0 z-50 bg-[#F5F7FB] flex flex-col overflow-hidden">
+    <form id="bannerForm" class="flex-1 flex flex-col h-full w-full">
+      <div class="brand-bg text-white h-16 px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-sm">
+        <button type="button" data-close="bannerModal" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-white/15 text-sm font-semibold">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i> Back
+        </button>
+        <h2 id="bannerModalTitle" class="font-extrabold text-sm sm:text-base">Add Banner</h2>
+        <button type="button" data-close="bannerModal" class="p-2 rounded-lg hover:bg-white/15" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+        <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4 text-sm">
+          <input type="hidden" id="bfId" />
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label class="font-bold text-slate-700 text-xs uppercase tracking-wider">Direct Banner Image Upload</label>
+              <span class="px-2.5 py-0.5 rounded-full bg-[#EAF0F7] text-[#1C375B] text-[10px] font-extrabold">Max 10 MB</span>
+            </div>
+            <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-[11px] text-amber-900 font-semibold flex items-start gap-2">
+              <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5"></i>
+              <span>Recommended Ratio: <strong>16:5 (Wide Banner)</strong> • Size: <strong>1440 × 450 px</strong> (or 1280 × 400 px) • JPG, PNG, WebP (up to <strong>10 MB</strong>)</span>
+            </div>
+            <label id="bfUploadZone" class="block w-full rounded-2xl border-2 border-dashed border-slate-300 hover:border-[#1C375B] bg-slate-50 hover:bg-[#F4F7FF] p-5 text-center cursor-pointer transition-colors">
+              <div id="bfUploadPlaceholder" class="flex flex-col items-center gap-1.5">
+                <span class="w-11 h-11 rounded-2xl bg-[#EAF0F7] text-[#1C375B] flex items-center justify-center"><i data-lucide="image-up" class="w-5 h-5"></i></span>
+                <span class="text-xs font-bold text-slate-800">Tap to upload banner image</span>
+                <span class="text-[11px] text-slate-500">16:5 ratio • Max size 10 MB</span>
+              </div>
+              <div id="bfPreviewWrap" class="hidden space-y-2">
+                <div class="w-full aspect-[16/5] rounded-xl overflow-hidden border border-slate-200 bg-white">
+                  <img id="bfPreviewImg" src="" alt="Banner preview" class="w-full h-full object-cover" />
+                </div>
+                <div id="bfFileMeta" class="text-[11px] font-semibold text-emerald-700"></div>
+              </div>
+              <input id="bfImageInput" type="file" accept="image/*" class="hidden" />
+            </label>
+            <div class="flex items-center justify-between gap-2">
+              <p id="bfImageError" class="hidden text-[11px] font-bold text-red-600"></p>
+              <button id="bfRemoveImgBtn" type="button" class="hidden ml-auto px-3 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-[11px] font-bold">Remove Image</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <div class="bg-white border-t border-slate-200 px-4 sm:px-6 py-3.5 shrink-0">
+        <div class="max-w-2xl mx-auto grid grid-cols-2 gap-3">
+          <button type="button" data-close="bannerModal" class="w-full py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-700 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="w-full py-3 rounded-xl brand-bg text-white text-sm font-bold hover:opacity-95 shadow-sm">Save Banner</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== FULL PAGE: COUPON FORM ==================== -->
+  <div id="couponModal" class="hidden fixed inset-0 z-50 bg-[#F5F7FB] flex flex-col overflow-hidden">
+    <form id="couponForm" class="flex-1 flex flex-col h-full w-full">
+      <div class="brand-bg text-white h-16 px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-sm">
+        <button type="button" data-close="couponModal" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-white/15 text-sm font-semibold">
+          <i data-lucide="chevron-left" class="w-5 h-5"></i> Back
+        </button>
+        <h2 id="couponModalTitle" class="font-extrabold text-sm sm:text-base">Add Discount Coupon</h2>
+        <button type="button" data-close="couponModal" class="p-2 rounded-lg hover:bg-white/15" aria-label="Close"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+        <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4 text-sm">
+          <input type="hidden" id="cfOldCode" />
+          <div>
+            <label for="cfCode" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Coupon Code *</label>
+            <input id="cfCode" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl uppercase font-bold tracking-wider focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="SAVE20" />
+          </div>
+          <div>
+            <label for="cfType" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Discount Type</label>
+            <select id="cfType" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]">
+              <option value="percent">Percent (%)</option>
+              <option value="flat">Flat Amount (₹)</option>
+            </select>
+          </div>
+          <div>
+            <label for="cfValue" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Discount Value *</label>
+            <input id="cfValue" type="number" min="1" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" placeholder="20" />
+          </div>
+          <div>
+            <label for="cfUsed" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Usage Count</label>
+            <input id="cfUsed" type="number" min="0" value="0" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" />
+          </div>
+          <div>
+            <label for="cfActive" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Status</label>
+            <select id="cfActive" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]">
+              <option value="true">Active</option>
+              <option value="false">Paused</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="bg-white border-t border-slate-200 px-4 sm:px-6 py-3.5 shrink-0">
+        <div class="max-w-2xl mx-auto grid grid-cols-2 gap-3">
+          <button type="button" data-close="couponModal" class="w-full py-3 rounded-xl border border-slate-200 bg-slate-50 text-sm font-bold text-slate-700 hover:bg-slate-100">Cancel</button>
+          <button type="submit" class="w-full py-3 rounded-xl brand-bg text-white text-sm font-bold hover:opacity-95 shadow-sm">Save Coupon</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ==================== FULL PAGE: RICH TEXT DESCRIPTION EDITOR ==================== -->
+  <div id="descEditorOverlay" class="hidden fixed inset-0 z-[58] bg-[#F5F7FB] flex flex-col overflow-hidden">
+    <header class="brand-bg text-white h-16 px-4 sm:px-6 flex items-center justify-between gap-2 shrink-0 shadow-sm">
+      <button id="descEditorBackBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg hover:bg-white/15 text-sm font-semibold">
+        <i data-lucide="chevron-left" class="w-5 h-5"></i> Back
+      </button>
+      <div class="text-center min-w-0">
+        <div class="font-extrabold text-sm sm:text-base truncate">Long Description Editor</div>
+        <div id="descFullStats" class="text-[10px] text-white/75 font-medium">0 words • 0 chars</div>
+      </div>
+      <button id="descEditorDoneBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs font-extrabold shadow-sm">Done</button>
+    </header>
+
+    <!-- Sticky Rich Formatting Toolbar -->
+    <div class="bg-white border-b border-slate-200 px-3 sm:px-6 py-2.5 shrink-0 overflow-x-auto no-scrollbar">
+      <div class="max-w-4xl mx-auto flex items-center gap-1.5 flex-wrap">
+        <button type="button" data-rte="bold" data-target="efDescFull" class="rte-btn" title="Bold"><strong>B</strong></button>
+        <button type="button" data-rte="italic" data-target="efDescFull" class="rte-btn italic" title="Italic">I</button>
+        <button type="button" data-rte="underline" data-target="efDescFull" class="rte-btn underline" title="Underline">U</button>
+        <button type="button" data-rte="strikeThrough" data-target="efDescFull" class="rte-btn line-through" title="Strikethrough">S</button>
+        <span class="w-px h-6 bg-slate-200 mx-1"></span>
+        <button type="button" data-rte-block="h2" data-target="efDescFull" class="rte-btn" title="Large Heading">H2</button>
+        <button type="button" data-rte-block="h3" data-target="efDescFull" class="rte-btn" title="Sub Heading">H3</button>
+        <button type="button" data-rte-block="p" data-target="efDescFull" class="rte-btn" title="Normal Text">P</button>
+        <span class="w-px h-6 bg-slate-200 mx-1"></span>
+        <button type="button" data-rte="insertUnorderedList" data-target="efDescFull" class="rte-btn" title="Bullet Points"><i data-lucide="list" class="w-4 h-4"></i></button>
+        <button type="button" data-rte="insertOrderedList" data-target="efDescFull" class="rte-btn" title="Numbered List"><i data-lucide="list-ordered" class="w-4 h-4"></i></button>
+        <button type="button" data-rte-block="blockquote" data-target="efDescFull" class="rte-btn" title="Quote Box"><i data-lucide="quote" class="w-4 h-4"></i></button>
+        <span class="w-px h-6 bg-slate-200 mx-1"></span>
+        <button type="button" data-rte="justifyLeft" data-target="efDescFull" class="rte-btn" title="Align Left"><i data-lucide="align-left" class="w-4 h-4"></i></button>
+        <button type="button" data-rte="justifyCenter" data-target="efDescFull" class="rte-btn" title="Align Center"><i data-lucide="align-center" class="w-4 h-4"></i></button>
+        <button type="button" data-rte="justifyRight" data-target="efDescFull" class="rte-btn" title="Align Right"><i data-lucide="align-right" class="w-4 h-4"></i></button>
+        <span class="w-px h-6 bg-slate-200 mx-1"></span>
+        <button type="button" data-rte="undo" data-target="efDescFull" class="rte-btn" title="Undo"><i data-lucide="undo-2" class="w-4 h-4"></i></button>
+        <button type="button" data-rte="redo" data-target="efDescFull" class="rte-btn" title="Redo"><i data-lucide="redo-2" class="w-4 h-4"></i></button>
+        <button type="button" data-rte="removeFormat" data-target="efDescFull" class="rte-btn text-red-600" title="Clear Formatting"><i data-lucide="remove-formatting" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+
+    <!-- Full-Page Writing Canvas -->
+    <div class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+      <div class="max-w-4xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-8 min-h-[68vh]">
+        <div id="efDescFull" contenteditable="true" data-placeholder="Start writing your full eBook description here... Use the toolbar above for bold text, headings, bullet points, numbered lists, and quotes." class="rte-content w-full min-h-[62vh] text-sm sm:text-base"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: UTR SCREENSHOT LIGHTBOX ==================== -->
+  <div id="proofModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl w-full max-w-sm shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+        <div class="font-extrabold text-sm text-slate-900" id="proofModalTitle">Payment Screenshot</div>
+        <button type="button" data-close="proofModal" class="p-1 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 bg-slate-50 flex flex-col items-center gap-3">
+        <img id="proofModalImg" src="" alt="Payment UTR Receipt" class="w-full max-h-[60vh] object-contain rounded-2xl border border-slate-200 bg-white" />
+        <div id="proofModalMeta" class="text-xs text-slate-600 text-center font-medium"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULL PAGE: ADMIN PASSWORD LOCK ==================== -->
+  <div id="adminAuthOverlay" class="fixed inset-0 z-[55] bg-[#F5F7FB] flex flex-col overflow-y-auto">
+    <header class="brand-bg text-white h-16 px-4 sm:px-6 flex items-center justify-between shrink-0 shadow-sm">
+      <div class="flex items-center gap-2.5">
+        <span class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center"><i data-lucide="shield-check" class="w-5 h-5 text-amber-300"></i></span>
+        <span class="font-extrabold text-base tracking-tight">QURICK Admin</span>
+      </div>
+      <span class="text-[11px] font-bold text-emerald-300 inline-flex items-center gap-1"><i data-lucide="lock" class="w-3.5 h-3.5"></i> Locked</span>
+    </header>
+
+    <div class="flex-1 flex items-center justify-center px-4 py-8">
+      <div class="w-full max-w-sm bg-white rounded-3xl border border-slate-200 shadow-lg p-6 sm:p-8 space-y-5">
+        <div class="text-center space-y-1.5">
+          <div class="w-12 h-12 rounded-2xl bg-[#EAF0F7] text-[#1C375B] flex items-center justify-center mx-auto mb-2">
+            <i data-lucide="key-round" class="w-6 h-6"></i>
+          </div>
+          <h1 class="text-xl font-extrabold text-slate-900">Admin Access</h1>
+          <p class="text-xs text-slate-500">Enter your admin password to unlock.</p>
+        </div>
+
+        <form id="adminLoginForm" class="space-y-4 text-sm">
+          <div>
+            <label for="adminPassInput" class="font-bold text-slate-700 block mb-1.5 text-xs uppercase tracking-wider">Password</label>
+            <div class="relative">
+              <input id="adminPassInput" type="password" inputmode="numeric" required autocomplete="current-password" placeholder="Enter admin password" class="w-full px-3.5 py-3 pr-10 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B] tracking-widest font-bold" />
+              <button id="adminTogglePassBtn" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700" aria-label="Toggle password">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <p id="adminAuthMsg" class="hidden text-xs font-semibold px-3 py-2 rounded-xl"></p>
+
+          <button id="adminLoginSubmitBtn" type="submit" class="w-full py-3 rounded-xl brand-bg hover:opacity-95 text-white font-bold text-sm shadow-md shadow-[#1C375B]/20 flex items-center justify-center gap-2 transition-opacity">
+            <i data-lucide="unlock" class="w-4 h-4"></i> Unlock Admin Panel
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastWrap" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <script>
+    const STORE_KEY = "learnvault_demo_v3";
+    const USERS_KEY = "learnvault_demo_users_v1";
+    const BANNERS_KEY = "learnvault_banners_v1";
+    const COUPONS_KEY = "learnvault_coupons_v1";
+
+    // Generate clean inline SVG receipt preview for sample payments
+    function makeReceiptSvg(orderId, amount, utr, name) {
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="360" height="520" viewBox="0 0 360 520">
+        <rect width="360" height="520" rx="24" fill="#F8FAFC"/>
+        <rect x="0" y="0" width="360" height="140" fill="#059669"/>
+        <circle cx="180" cy="58" r="24" fill="#FFFFFF" opacity="0.2"/>
+        <path d="M168 58l8 8 16-16" stroke="#FFFFFF" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <text x="180" y="106" text-anchor="middle" fill="#FFFFFF" font-family="Inter,sans-serif" font-size="16" font-weight="700">Payment Successful</text>
+        <text x="180" y="195" text-anchor="middle" fill="#0F172A" font-family="Inter,sans-serif" font-size="40" font-weight="800">₹${amount}</text>
+        <text x="180" y="222" text-anchor="middle" fill="#64748B" font-family="Inter,sans-serif" font-size="13">Paid to Quorik • Q929942390@ybl</text>
+        <rect x="28" y="255" width="304" height="190" rx="16" fill="#FFFFFF" stroke="#E2E8F0"/>
+        <text x="46" y="292" fill="#64748B" font-family="Inter,sans-serif" font-size="12">Order ID</text>
+        <text x="314" y="292" text-anchor="end" fill="#0F172A" font-family="Inter,sans-serif" font-size="12" font-weight="700">${orderId}</text>
+        <text x="46" y="330" fill="#64748B" font-family="Inter,sans-serif" font-size="12">Paid By</text>
+        <text x="314" y="330" text-anchor="end" fill="#0F172A" font-family="Inter,sans-serif" font-size="12" font-weight="700">${name}</text>
+        <text x="46" y="368" fill="#64748B" font-family="Inter,sans-serif" font-size="12">UPI Ref / UTR</text>
+        <text x="314" y="368" text-anchor="end" fill="#1C375B" font-family="Inter,sans-serif" font-size="12" font-weight="800">${utr}</text>
+        <text x="46" y="406" fill="#64748B" font-family="Inter,sans-serif" font-size="12">Status</text>
+        <text x="314" y="406" text-anchor="end" fill="#059669" font-family="Inter,sans-serif" font-size="12" font-weight="700">COMPLETED</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const DEFAULT_BANNERS = [
+      { id: "b1", badge: "BESTSELLER", title: "SSC & State Exam GK Rapid Revision", subtitle: "Top-rated one-liner notes for fast pre-exam prep", theme: "from-[#1C375B] to-[#3B82F6]", active: true },
+      { id: "b2", badge: "NEW LAUNCH", title: "AI Prompts for Daily Study & Work", subtitle: "100+ ready-to-use prompts to save hours every week", theme: "from-[#064E3B] to-[#10B981]", active: true },
+      { id: "b3", badge: "EXTRA 20% OFF", title: "Use Coupon SAVE20 at Checkout", subtitle: "Instant savings on all digital eBooks", theme: "from-[#78350F] to-[#F59E0B]", active: true },
+      { id: "b4", badge: "EXAM SPECIAL", title: "Quantitative Aptitude Shortcut Book", subtitle: "Master fast math tricks with solved examples", theme: "from-[#4C1D95] to-[#8B5CF6]", active: true },
+      { id: "b5", badge: "CAREER GUIDE", title: "Resume & Interview Playbook", subtitle: "Land your next job with proven templates", theme: "from-[#1C375B] to-[#3B82F6]", active: false }
+    ];
+
+    const DEFAULT_COUPONS = [
+      { code: "SAVE20", type: "percent", value: 20, used: 42, active: true },
+      { code: "FLAT30", type: "flat", value: 30, used: 19, active: true },
+      { code: "LEARN10", type: "percent", value: 10, used: 11, active: true }
+    ];
+
+    const DEFAULT_ITEMS = [
+      { id: "e1", title: "Smart Study & Exam Revision Handbook", type: "ebook", category: "Exam Prep", price: 199, mrp: 499, author: "Ananya Das", units: 142, status: "published", cover: "royal", learners: 368, description: "Proven active recall, spaced repetition, and revision systems." },
+      { id: "e4", title: "SSC & State Exam GK Rapid Revision", type: "ebook", category: "Exam Prep", price: 179, mrp: 499, author: "Priya Sen", units: 164, status: "published", cover: "emerald", learners: 520, description: "One-liner History, Polity, Geography & Assam GK capsule." },
+      { id: "e5", title: "English Grammar & Essay Writing Guide", type: "ebook", category: "Exam Prep", price: 129, mrp: 349, author: "Meera Nair", units: 110, status: "published", cover: "emerald", learners: 445, description: "Clear rules for tenses, prepositions, error spotting, and essays." },
+      { id: "e6", title: "AI Prompts for Daily Study & Work", type: "ebook", category: "Productivity", price: 159, mrp: 399, author: "Vikram Nair", units: 96, status: "published", cover: "royal", learners: 165, description: "100+ ready-to-use prompts to summarize notes & generate MCQs." },
+      { id: "e7", title: "Quantitative Aptitude Shortcut Book", type: "ebook", category: "Exam Prep", price: 219, mrp: 599, author: "Rohan Sharma", units: 188, status: "published", cover: "amber", learners: 132, description: "Speed math tricks and exam-oriented solved shortcuts." },
+      { id: "e8", title: "Resume, Interview & Job Switch Playbook", type: "ebook", category: "Career", price: 149, mrp: 399, author: "Arjun Verma", units: 84, status: "draft", cover: "royal", learners: 98, description: "ATS-friendly resume structure and HR interview answers." }
+    ];
+
+    const DEFAULT_USERS = [
+      { name: "Rahul Kalita", email: "rahul.k@example.com", dob: "2002-05-14", password: "••••••••", joined: "2026-12-10", ownedCount: 3 },
+      { name: "Puja Devi", email: "puja.devi@example.com", dob: "2003-09-22", password: "••••••••", joined: "2026-12-14", ownedCount: 2 },
+      { name: "Bikash Roy", email: "bikash.r@example.com", dob: "2001-11-03", password: "••••••••", joined: "2026-12-20", ownedCount: 1 },
+      { name: "Smita Bora", email: "smita.bora@example.com", dob: "2004-02-18", password: "••••••••", joined: "2026-12-24", ownedCount: 2 }
+    ];
+
+    const DEFAULT_ORDERS = [
+      { orderId: "#QRK-482190", studentName: "Rahul Kalita", studentEmail: "rahul.k@example.com", title: "SSC & State Exam GK Rapid Revision", amount: 143, couponCode: "SAVE20", utr: "635128940112", status: "Pending Admin Approval", createdAt: "2026-12-27 18:14", proofUrl: makeReceiptSvg("#QRK-482190", 143, "635128940112", "Rahul Kalita") },
+      { orderId: "#QRK-481904", studentName: "Puja Devi", studentEmail: "puja.devi@example.com", title: "AI Prompts for Daily Study & Work", amount: 129, couponCode: "FLAT30", utr: "635109482715", status: "Pending Admin Approval", createdAt: "2026-12-27 16:02", proofUrl: makeReceiptSvg("#QRK-481904", 129, "635109482715", "Puja Devi") },
+      { orderId: "#QRK-480312", studentName: "Bikash Roy", studentEmail: "bikash.r@example.com", title: "Quantitative Aptitude Shortcut Book", amount: 219, couponCode: "", utr: "634998123456", status: "Approved", createdAt: "2026-12-26 11:45", proofUrl: makeReceiptSvg("#QRK-480312", 219, "634998123456", "Bikash Roy") },
+      { orderId: "#QRK-479881", studentName: "Smita Bora", studentEmail: "smita.bora@example.com", title: "English Grammar & Essay Writing Guide", amount: 103, couponCode: "SAVE20", utr: "634887654321", status: "Approved", createdAt: "2026-12-25 09:30", proofUrl: makeReceiptSvg("#QRK-479881", 103, "634887654321", "Smita Bora") }
+    ];
+    let storeState = { items: [], pendingOrders: [] };
+    let banners = [];
+    let coupons = [];
+    let students = [];
+    let currentView = "hub";
+    let paymentFilter = "all";
+    let revChart = null;
+
+    function loadData() {
+      try {
+        const rawStore = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+        if (rawStore && Array.isArray(rawStore.items) && rawStore.items.length) {
+          storeState.items = rawStore.items;
+          storeState.pendingOrders = Array.isArray(rawStore.pendingOrders) && rawStore.pendingOrders.length ? rawStore.pendingOrders : [...DEFAULT_ORDERS];
+        } else {
+          storeState = { items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)), pendingOrders: [...DEFAULT_ORDERS] };
+        }
+      } catch {
+        storeState = { items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)), pendingOrders: [...DEFAULT_ORDERS] };
+      }
+
+      try {
+        const rawBanners = JSON.parse(localStorage.getItem(BANNERS_KEY) || "null");
+        banners = Array.isArray(rawBanners) && rawBanners.length ? rawBanners : JSON.parse(JSON.stringify(DEFAULT_BANNERS));
+      } catch { banners = JSON.parse(JSON.stringify(DEFAULT_BANNERS)); }
+
+      try {
+        const rawCoupons = JSON.parse(localStorage.getItem(COUPONS_KEY) || "null");
+        coupons = Array.isArray(rawCoupons) && rawCoupons.length ? rawCoupons : JSON.parse(JSON.stringify(DEFAULT_COUPONS));
+      } catch { coupons = JSON.parse(JSON.stringify(DEFAULT_COUPONS)); }
+
+      try {
+        const rawUsers = JSON.parse(localStorage.getItem(USERS_KEY) || "null");
+        if (Array.isArray(rawUsers) && rawUsers.length) {
+          students = rawUsers.map(u => ({
+            name: u.name || "Student",
+            email: u.email || "",
+            dob: u.dob || "—",
+            password: u.password || "",
+            joined: u.joined || "2026-12-28",
+            ownedCount: u.ownedCount ?? 0
+          }));
+        } else {
+          students = JSON.parse(JSON.stringify(DEFAULT_USERS));
+        }
+      } catch { students = JSON.parse(JSON.stringify(DEFAULT_USERS)); }
+    }
+
+    const SUPABASE_URL = "https://ooeujbnxesksrkbqtvdz.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_r5gm1jWHNFc_KGKHjJvMEw_M1WDCeJs";
+    const sbClient = (window.supabase && SUPABASE_ANON_KEY && !SUPABASE_ANON_KEY.startsWith("PASTE_"))
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    function normalizeDriveImageUrl(url) {
+      const u = String(url || "").trim();
+      const m = u.match(/drive\.google\.com\/file\/d\/([^\/]+)/) || u.match(/[?&]id=([^&]+)/);
+      if (m && m[1] && u.includes("drive.google.com")) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`;
+      return u;
+    }
+
+    async function pushStoreToSupabase() {
+      if (!sbClient) return;
+      try {
+        await sbClient.from("qurick_store").upsert({ id: "main", data: storeState, updated_at: new Date().toISOString() });
+      } catch (e) {}
+    }
+
+    function saveStore() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(storeState)); } catch {}
+      pushStoreToSupabase();
+    }
+    let pendingBannerImgData = "";
+    let pendingBannerMeta = "";
+    const MAX_BANNER_BYTES = 10 * 1024 * 1024; // 10 MB
+
+    function formatBytes(bytes) {
+      if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+      return Math.max(1, Math.round(bytes / 1024)) + " KB";
+    }
+    function setBannerPreview(imgData, metaText) {
+      pendingBannerImgData = imgData || "";
+      pendingBannerMeta = metaText || "";
+      const ph = document.getElementById("bfUploadPlaceholder");
+      const pw = document.getElementById("bfPreviewWrap");
+      const rm = document.getElementById("bfRemoveImgBtn");
+      const err = document.getElementById("bfImageError");
+      if (err) err.classList.add("hidden");
+      if (pendingBannerImgData) {
+        document.getElementById("bfPreviewImg").src = pendingBannerImgData;
+        document.getElementById("bfFileMeta").textContent = pendingBannerMeta || "Image uploaded";
+        ph.classList.add("hidden");
+        pw.classList.remove("hidden");
+        rm.classList.remove("hidden");
+      } else {
+        document.getElementById("bfPreviewImg").src = "";
+        ph.classList.remove("hidden");
+        pw.classList.add("hidden");
+        rm.classList.add("hidden");
+      }
+    }
+    function saveBanners() {
+      try {
+        localStorage.setItem(BANNERS_KEY, JSON.stringify(banners));
+      } catch (e) {
+        toast("Large banner saved in current session (browser storage full).", "info");
+      }
+      if (sbClient) {
+        sbClient.from("qurick_store").upsert({ id: "banners", data: banners, updated_at: new Date().toISOString() }).then(() => {}).catch(() => {});
+      }
+    }
+    function saveCoupons() {
+      try { localStorage.setItem(COUPONS_KEY, JSON.stringify(coupons)); } catch {}
+      if (sbClient) {
+        sbClient.from("qurick_store").upsert({ id: "coupons", data: coupons, updated_at: new Date().toISOString() }).then(() => {}).catch(() => {});
+      }
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function inr(n) { return "₹" + Number(n || 0).toLocaleString("en-IN"); }
+    function makeEbookSlug(title) {
+      return String(title || "ebook").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 42) || "ebook";
+    }
+    function buildEbookUrl(id, title) {
+      const slug = makeEbookSlug(title);
+      const shortId = String(id || "e1").replace(/[^a-zA-Z0-9]/g, "").slice(-6).toLowerCase();
+      return `https://qurickin.github.io/ebook/${slug}-${shortId}`;
+    }
+    function ensureEbookUrls() {
+      let changed = false;
+      storeState.items.forEach(b => {
+        if (!b.url || !String(b.url).startsWith("http")) {
+          b.url = buildEbookUrl(b.id, b.title);
+          changed = true;
+        }
+      });
+      if (changed) saveStore();
+    }
+    function copyTextToClipboard(text, msg = "Unique URL copied!") {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast(msg, "success")).catch(() => toast(msg, "info"));
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+        toast(msg, "success");
+      }
+    }
+
+    function toast(msg, tone = "info") {
+      const wrap = document.getElementById("toastWrap");
+      const el = document.createElement("div");
+      const colors = { success: "bg-emerald-600 text-white", error: "bg-red-600 text-white", info: "bg-[#1C375B] text-white" };
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg ${colors[tone] || colors.info}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => el.remove(), 2600);
+    }
+
+    function refreshKPIs() {
+      const ebooks = storeState.items.filter(i => i.type === "ebook" || !i.type);
+      const publishedEbooks = ebooks.filter(i => i.status !== "draft");
+      const pending = storeState.pendingOrders.filter(o => o.status === "Pending Admin Approval");
+      const approved = storeState.pendingOrders.filter(o => o.status === "Approved");
+      const revenue = approved.reduce((s, o) => s + Number(o.amount || 0), 0);
+      const activeCoupons = coupons.filter(c => c.active);
+
+      document.getElementById("kpiRevenue").textContent = inr(revenue);
+      document.getElementById("kpiPending").textContent = pending.length;
+      document.getElementById("kpiStudents").textContent = students.length;
+      document.getElementById("kpiEbooks").textContent = publishedEbooks.length;
+
+      document.getElementById("badgePayments").textContent = `${pending.length} Pending`;
+      document.getElementById("badgeEbooks").textContent = `${ebooks.length} eBooks`;
+      const editBadge = document.getElementById("editEbookCardBadge");
+      if (editBadge) editBadge.textContent = `${publishedEbooks.length} Live • ${ebooks.length - publishedEbooks.length} Draft`;
+      document.getElementById("badgeBanners").textContent = `${banners.filter(b => b.active).length}/${banners.length} Active`;
+      document.getElementById("badgeCoupons").textContent = `${activeCoupons.length} Active`;
+      document.getElementById("badgeStudents").textContent = `${students.length} Students`;
+    }
+
+    function switchView(view) {
+      currentView = view;
+      const meta = {
+        hub: ["QURICK Admin", "All Services & Store Manager"],
+        payments: ["Payment Details & UTR", "Verify amount, UTR number & screenshot"],
+        ebooks: ["Manage eBooks", "Add, edit, publish or delete eBooks"],
+        banners: ["Banner Manager", "Change homepage slider banners"],
+        coupons: ["Discount & Coupons", "Manage offers & usage counts"],
+        students: ["Students List", "Registered accounts & owned eBooks"],
+        analytics: ["Sales Analytics", "Revenue, orders & coupon performance"],
+        about: ["About Us Page", "Full-page Blogger-style editor for About Us"],
+        contact: ["Contact Us Page", "Full-page editor, PDF & hidden in-app page link"],
+        pages: ["Website Pages (Sidebar & Footer)", "Add & edit custom pages shown in sidebar & footer labels"],
+        schedule: ["Publish & Live Schedule", "Schedule exact date & time for eBooks to go live"]
+      };
+      const curMeta = meta[view] || meta.hub;
+      document.getElementById("headerTitle").textContent = curMeta[0];
+      document.getElementById("headerSubtitle").textContent = curMeta[1];
+      document.getElementById("backHomeBtn").classList.toggle("hidden", view === "hub");
+
+      ["hub", "payments", "ebooks", "banners", "coupons", "students", "analytics", "about", "contact", "pages", "schedule"].forEach(v => {
+        const el = document.getElementById("view" + v.charAt(0).toUpperCase() + v.slice(1));
+        if (el) el.classList.toggle("hidden", v !== view);
+      });
+
+      document.body.style.background = view === "hub" ? "#1C375B" : "#F5F7FB";
+      refreshKPIs();
+      if (view === "payments") renderPayments();
+      if (view === "ebooks") renderEbooks();
+      if (view === "banners") renderBanners();
+      if (view === "coupons") renderCoupons();
+      if (view === "students") renderStudents();
+      if (view === "analytics") renderAnalytics();
+      if (view === "about") renderAboutEditor();
+      if (view === "contact") renderContactEditor();
+      if (view === "pages") renderPagesList();
+      if (view === "schedule") renderScheduleQueue();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderPayments() {
+      const q = document.getElementById("paymentSearch").value.trim().toLowerCase();
+      const filtered = storeState.pendingOrders.filter(o => {
+        const okStatus = paymentFilter === "all" || o.status === paymentFilter;
+        const okQuery = !q || [o.orderId, o.utr, o.studentName, o.studentEmail, o.title].some(x => String(x || "").toLowerCase().includes(q));
+        return okStatus && okQuery;
+      });
+      const grid = document.getElementById("paymentsGrid");
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500 font-medium">No payment records found.</div>`;
+        return;
+      }
+      grid.innerHTML = filtered.map(o => {
+        const badgeClass = o.status === "Approved"
+          ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+          : o.status === "Rejected"
+            ? "bg-red-50 text-red-700 border-red-200"
+            : "bg-amber-50 text-amber-800 border-amber-200";
+        const proof = o.proofUrl || makeReceiptSvg(o.orderId || "#QRK", o.amount || 0, o.utr || "000000000000", o.studentName || "Student");
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#1C375B]">${esc(o.orderId)}</div>
+                <div class="text-sm font-bold text-slate-900 truncate">${esc(o.title)}</div>
+                <div class="text-[11px] text-slate-500">${esc(o.studentName || "Student")} • ${esc(o.studentEmail || "—")}</div>
+              </div>
+              <span class="px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0 ${badgeClass}">${esc(o.status === "Pending Admin Approval" ? "Pending" : o.status)}</span>
+            </div>
+
+            <div class="flex items-center gap-3 bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+              <button type="button" data-view-proof="${esc(o.orderId)}" class="w-16 h-20 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0 relative group" title="View screenshot">
+                <img src="${proof}" alt="UTR screenshot" class="w-full h-full object-cover" />
+                <span class="absolute inset-0 bg-slate-950/35 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-[10px] font-bold transition-opacity">View</span>
+              </button>
+              <div class="flex-1 min-w-0 space-y-1 text-xs">
+                <div class="flex items-center justify-between"><span class="text-slate-500">Amount Paid</span><span class="font-extrabold text-[#1C375B] text-sm">${inr(o.amount)}</span></div>
+                <div class="flex items-center justify-between"><span class="text-slate-500">UTR No.</span><span class="font-mono font-bold text-slate-900">${esc(o.utr)}</span></div>
+                <div class="flex items-center justify-between"><span class="text-slate-500">Coupon</span><span class="font-bold text-emerald-700">${o.couponCode ? esc(o.couponCode) : "None"}</span></div>
+                <div class="flex items-center justify-between"><span class="text-slate-500">Date</span><span class="text-[11px] text-slate-600">${esc(o.createdAt || "Today")}</span></div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button type="button" data-view-proof="${esc(o.orderId)}" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold inline-flex items-center gap-1"><i data-lucide="image" class="w-3.5 h-3.5"></i> Receipt</button>
+              ${o.status === "Pending Admin Approval" ? `
+                <button type="button" data-approve-order="${esc(o.orderId)}" class="flex-1 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Approve</button>
+                <button type="button" data-reject-order="${esc(o.orderId)}" class="flex-1 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 text-xs font-bold">Reject</button>
+              ` : `<div class="flex-1 text-right text-[11px] font-semibold text-slate-400">Action completed</div>`}
+            </div>
+          </article>`;
+      }).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderEbooks() {
+      const q = document.getElementById("ebookSearch").value.trim().toLowerCase();
+      const ebooks = storeState.items.filter(i => (i.type === "ebook" || !i.type) && (!q || i.title.toLowerCase().includes(q) || (i.author || "").toLowerCase().includes(q)));
+      const grid = document.getElementById("ebooksGrid");
+      const grads = { royal: "from-[#1C375B] to-[#3B82F6]", emerald: "from-[#064E3B] to-[#10B981]", amber: "from-[#78350F] to-[#F59E0B]" };
+      grid.innerHTML = ebooks.map(b => {
+        const disc = b.mrp > b.price ? Math.round(((b.mrp - b.price) / b.mrp) * 100) : 0;
+        const pub = b.status !== "draft";
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+            <div class="h-24 bg-gradient-to-br ${grads[b.cover] || grads.royal} p-3 flex flex-col justify-between text-white">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-bold uppercase">${esc(b.category)}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${pub ? "bg-emerald-400 text-slate-950" : "bg-amber-300 text-slate-950"}">${pub ? "Published" : "Draft"}</span>
+              </div>
+              <div class="text-[11px] font-semibold text-white/90">${b.units || 100} pages • ${esc(b.author || "Author")}</div>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div class="space-y-2.5">
+                <h3 class="font-bold text-sm text-slate-900 line-clamp-2 leading-snug">${esc(b.title)}</h3>
+                <div class="flex items-center gap-2">
+                  <span class="text-base font-extrabold text-[#1C375B]">${inr(b.price)}</span>
+                  ${b.mrp > b.price ? `<span class="text-xs text-slate-400 line-through">${inr(b.mrp)}</span>` : ""}
+                  ${disc > 0 ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">${disc}% OFF</span>` : ""}
+                </div>
+                <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5">
+                  <i data-lucide="link-2" class="w-3.5 h-3.5 text-[#1C375B] shrink-0"></i>
+                  <span class="font-mono text-[10px] text-slate-600 truncate flex-1" title="${esc(b.url || buildEbookUrl(b.id, b.title))}">${esc(b.url || buildEbookUrl(b.id, b.title))}</span>
+                  <button type="button" data-copy-url="${esc(b.url || buildEbookUrl(b.id, b.title))}" class="px-2 py-0.5 rounded-md bg-white border border-slate-200 hover:bg-[#EAF0F7] text-[#1C375B] text-[10px] font-bold shrink-0">Copy</button>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                <button type="button" data-edit-ebook="${esc(b.id)}" class="flex-1 py-1.5 rounded-lg bg-[#EAF0F7] text-[#1C375B] text-xs font-bold hover:opacity-90">Edit</button>
+                <button type="button" data-toggle-ebook="${esc(b.id)}" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">${pub ? "Set Draft" : "Publish"}</button>
+                <button type="button" data-del-ebook="${esc(b.id)}" class="p-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100" title="Delete"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              </div>
+            </div>
+          </article>`;
+      }).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderBanners() {
+      const grid = document.getElementById("bannersGrid");
+      grid.innerHTML = banners.map(b => `
+        <article class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          <div class="relative aspect-[16/5] min-h-[120px] bg-gradient-to-br ${esc(b.theme)} p-4 flex flex-col justify-between text-white overflow-hidden">
+            ${b.imageData ? `<img src="${b.imageData}" alt="${esc(b.title)}" class="absolute inset-0 w-full h-full object-cover" /><div class="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-slate-950/20 to-slate-950/15"></div>` : ""}
+            <div class="relative z-10 flex items-center justify-between gap-2">
+              <span class="px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-sm text-[10px] font-extrabold uppercase tracking-wider">${esc(b.badge || (b.imageData ? "IMAGE BANNER" : "BANNER"))}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${b.active ? "bg-emerald-400 text-slate-950" : "bg-slate-200 text-slate-800"}">${b.active ? "Active" : "Hidden"}</span>
+            </div>
+            <div class="relative z-10">
+              <div class="font-extrabold text-sm sm:text-base leading-tight drop-shadow">${esc(b.title)}</div>
+              <div class="text-[11px] text-white/90 mt-0.5 line-clamp-1">${esc(b.metaText || b.subtitle || "")}</div>
+            </div>
+          </div>
+          <div class="p-3 flex items-center gap-2">
+            <button type="button" data-edit-banner="${esc(b.id)}" class="flex-1 py-1.5 rounded-lg bg-[#EAF0F7] text-[#1C375B] text-xs font-bold">Change</button>
+            <button type="button" data-toggle-banner="${esc(b.id)}" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${b.active ? "Hide" : "Show"}</button>
+            <button type="button" data-del-banner="${esc(b.id)}" class="p-1.5 rounded-lg bg-red-50 text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        </article>`).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderCoupons() {
+      const grid = document.getElementById("couponsGrid");
+      grid.innerHTML = coupons.map(c => `
+        <article class="bg-white rounded-2xl border border-dashed border-[#1C375B]/30 p-4 shadow-sm space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EAF0F7] text-[#1C375B] font-extrabold text-sm tracking-wider">
+                <i data-lucide="ticket-percent" class="w-4 h-4 text-emerald-600"></i> ${esc(c.code)}
+              </div>
+              <div class="text-xs font-bold text-emerald-700 mt-2">${c.type === "percent" ? `${c.value}% OFF` : `₹${c.value} FLAT OFF`}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${c.active ? "bg-emerald-50 text-emerald-700 border border-emerald-200" : "bg-slate-100 text-slate-500"}">${c.active ? "Active" : "Paused"}</span>
+          </div>
+          <div class="text-xs text-slate-600 bg-slate-50 rounded-xl px-3 py-2 flex items-center justify-between">
+            <span>Times Used</span>
+            <span class="font-extrabold text-slate-900">${c.used || 0}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" data-edit-coupon="${esc(c.code)}" class="flex-1 py-1.5 rounded-lg bg-[#EAF0F7] text-[#1C375B] text-xs font-bold">Edit</button>
+            <button type="button" data-toggle-coupon="${esc(c.code)}" class="flex-1 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">${c.active ? "Pause" : "Enable"}</button>
+            <button type="button" data-del-coupon="${esc(c.code)}" class="p-1.5 rounded-lg bg-red-50 text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+          </div>
+        </article>`).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderStudents() {
+      const q = document.getElementById("studentSearch").value.trim().toLowerCase();
+      const list = students.filter(s => !q || s.name.toLowerCase().includes(q) || s.email.toLowerCase().includes(q));
+      const grid = document.getElementById("studentsGrid");
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No students match your search.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map((s, idx) => `
+        <article class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-2.5">
+          <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-full bg-amber-400 text-slate-950 font-extrabold text-base flex items-center justify-center shrink-0">${esc((s.name || "S").charAt(0).toUpperCase())}</span>
+            <div class="min-w-0 flex-1">
+              <div class="font-bold text-sm text-slate-900 truncate">${esc(s.name)}</div>
+              <div class="text-xs text-slate-500 truncate">${esc(s.email)}</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+            <span class="px-2 py-0.5 rounded-full bg-[#EAF0F7] text-[#1C375B]">${s.ownedCount || 0} eBooks</span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">DOB: ${esc(s.dob || "—")}</span>
+            <span class="text-slate-400">Joined ${esc(s.joined || "2026")}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 text-[11px]">
+            <span class="text-slate-500 font-semibold">Password: <strong id="stuPw_${idx}" class="font-mono text-slate-800" data-raw="${esc(s.password || "Set via Firebase")}" data-shown="0">••••••••</strong></span>
+            <button type="button" data-toggle-stu-pw="stuPw_${idx}" class="text-[#1C375B] font-bold text-[10px] hover:underline">Show</button>
+          </div>
+        </article>`).join("");
+    }
+
+
+    function renderAnalytics() {
+      const ctx = document.getElementById("revenueChart");
+      if (!ctx || !window.Chart) return;
+      if (revChart) revChart.destroy();
+      const approved = storeState.pendingOrders.filter(o => o.status === "Approved").reduce((s, o) => s + Number(o.amount || 0), 0);
+      const pending = storeState.pendingOrders.filter(o => o.status === "Pending Admin Approval").reduce((s, o) => s + Number(o.amount || 0), 0);
+      revChart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: ["Approved (₹)", "Pending (₹)", "Active eBooks", "Students"],
+          datasets: [{
+            label: "Store Metrics",
+            data: [approved, pending, storeState.items.filter(i => i.status !== "draft").length, students.length],
+            backgroundColor: ["#059669", "#F59E0B", "#1C375B", "#6366F1"],
+            borderRadius: 10
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      document.getElementById("analyticsCoupons").innerHTML = coupons.map(c => `
+        <div class="flex items-center justify-between bg-slate-50 rounded-xl p-3 border border-slate-100 text-xs">
+          <div>
+            <span class="font-extrabold text-[#1C375B] tracking-wide">${esc(c.code)}</span>
+            <span class="ml-2 text-emerald-700 font-semibold">${c.type === "percent" ? c.value + "% OFF" : "₹" + c.value + " OFF"}</span>
+          </div>
+          <span class="font-bold text-slate-700">${c.used || 0} uses</span>
+        </div>`).join("");
+    }
+
+    // Event Delegation
+    document.addEventListener("click", e => {
+      const openBtn = e.target.closest("[data-open]");
+      if (openBtn) return switchView(openBtn.getAttribute("data-open"));
+
+      const closeBtn = e.target.closest("[data-close]");
+      if (closeBtn) return document.getElementById(closeBtn.getAttribute("data-close")).classList.add("hidden");
+
+      const pfBtn = e.target.closest(".pf-btn");
+      if (pfBtn) {
+        paymentFilter = pfBtn.getAttribute("data-pf");
+        document.querySelectorAll(".pf-btn").forEach(b => {
+          const active = b === pfBtn;
+          b.className = `pf-btn px-3.5 py-1.5 rounded-full text-xs font-bold ${active ? "bg-[#1C375B] text-white" : "bg-white border border-slate-200 text-slate-700"}`;
+        });
+        return renderPayments();
+      }
+
+      const proofBtn = e.target.closest("[data-view-proof]");
+      if (proofBtn) {
+        const ord = storeState.pendingOrders.find(o => o.orderId === proofBtn.getAttribute("data-view-proof"));
+        if (!ord) return;
+        document.getElementById("proofModalTitle").textContent = `${ord.orderId} Receipt`;
+        document.getElementById("proofModalImg").src = ord.proofUrl || makeReceiptSvg(ord.orderId, ord.amount, ord.utr, ord.studentName || "Student");
+        document.getElementById("proofModalMeta").textContent = `Amount: ${inr(ord.amount)} • UTR: ${ord.utr} • ${ord.studentName || "Student"}`;
+        document.getElementById("proofModal").classList.remove("hidden");
+        return;
+      }
+
+      const approveBtn = e.target.closest("[data-approve-order]");
+      if (approveBtn) {
+        const ord = storeState.pendingOrders.find(o => o.orderId === approveBtn.getAttribute("data-approve-order"));
+        if (ord) {
+          ord.status = "Approved";
+          saveStore();
+          sbUpdateOrderStatus(ord, "Approved");
+          refreshKPIs(); renderPayments();
+          toast(`${ord.orderId} Approved!`, "success");
+        }
+        return;
+      }
+
+      const rejectBtn = e.target.closest("[data-reject-order]");
+      if (rejectBtn) {
+        const ord = storeState.pendingOrders.find(o => o.orderId === rejectBtn.getAttribute("data-reject-order"));
+        if (ord) {
+          ord.status = "Rejected";
+          saveStore();
+          sbUpdateOrderStatus(ord, "Rejected");
+          refreshKPIs(); renderPayments();
+          toast(`${ord.orderId} Rejected`, "error");
+        }
+        return;
+      }
+
+      // eBooks
+      const editBook = e.target.closest("[data-edit-ebook]");
+      if (editBook) {
+        const b = storeState.items.find(i => i.id === editBook.getAttribute("data-edit-ebook"));
+        if (!b) return;
+        document.getElementById("ebookModalTitle").textContent = "Edit eBook";
+        document.getElementById("efId").value = b.id;
+        document.getElementById("efTitle").value = b.title || "";
+        document.getElementById("efAuthor").value = b.author || "";
+        document.getElementById("efCategory").value = b.category || "";
+        document.getElementById("efPrice").value = b.price || 149;
+        document.getElementById("efMrp").value = b.mrp || 399;
+        document.getElementById("efUnits").value = b.units || 100;
+        document.getElementById("efCover").value = b.cover || "royal";
+        document.getElementById("efStatus").value = b.status === "draft" ? "draft" : "published";
+        document.getElementById("efUrl").value = b.url || buildEbookUrl(b.id, b.title);
+        const richDesc = b.descriptionHtml || esc(b.description || "").replace(/\n/g, "<br>");
+        document.getElementById("efDescInline").innerHTML = richDesc;
+        document.getElementById("efDesc").value = b.description || "";
+        updateDescWordStats();
+        document.getElementById("ebookModal").classList.remove("hidden");
+        return;
+      }
+      const toggleBook = e.target.closest("[data-toggle-ebook]");
+      if (toggleBook) {
+        const b = storeState.items.find(i => i.id === toggleBook.getAttribute("data-toggle-ebook"));
+        if (b) { b.status = b.status === "draft" ? "published" : "draft"; saveStore(); refreshKPIs(); renderEbooks(); toast(`eBook set to ${b.status}`, "info"); }
+        return;
+      }
+      const copyUrlBtn = e.target.closest("[data-copy-url]");
+      if (copyUrlBtn) {
+        copyTextToClipboard(copyUrlBtn.getAttribute("data-copy-url"), "eBook unique URL copied!");
+        return;
+      }
+      const delBook = e.target.closest("[data-del-ebook]");
+      if (delBook) {
+        storeState.items = storeState.items.filter(i => i.id !== delBook.getAttribute("data-del-ebook"));
+        saveStore(); refreshKPIs(); renderEbooks(); toast("eBook deleted", "error");
+        return;
+      }
+
+      // Banners
+      const editBan = e.target.closest("[data-edit-banner]");
+      if (editBan) {
+        const b = banners.find(x => x.id === editBan.getAttribute("data-edit-banner"));
+        if (!b) return;
+        document.getElementById("bannerModalTitle").textContent = "Change Banner";
+        document.getElementById("bfId").value = b.id;
+        setBannerPreview(b.imageData || "", b.metaText || "");
+        document.getElementById("bannerModal").classList.remove("hidden");
+        return;
+      }
+      const togBan = e.target.closest("[data-toggle-banner]");
+      if (togBan) {
+        const b = banners.find(x => x.id === togBan.getAttribute("data-toggle-banner"));
+        if (b) { b.active = !b.active; saveBanners(); refreshKPIs(); renderBanners(); toast(b.active ? "Banner shown" : "Banner hidden", "info"); }
+        return;
+      }
+      const delBan = e.target.closest("[data-del-banner]");
+      if (delBan) {
+        banners = banners.filter(x => x.id !== delBan.getAttribute("data-del-banner"));
+        saveBanners(); refreshKPIs(); renderBanners(); toast("Banner deleted", "error");
+        return;
+      }
+
+      // Coupons
+      const editCoup = e.target.closest("[data-edit-coupon]");
+      if (editCoup) {
+        const c = coupons.find(x => x.code === editCoup.getAttribute("data-edit-coupon"));
+        if (!c) return;
+        document.getElementById("couponModalTitle").textContent = "Edit Coupon";
+        document.getElementById("cfOldCode").value = c.code;
+        document.getElementById("cfCode").value = c.code;
+        document.getElementById("cfType").value = c.type;
+        document.getElementById("cfValue").value = c.value;
+        document.getElementById("cfUsed").value = c.used || 0;
+        document.getElementById("cfActive").value = String(!!c.active);
+        document.getElementById("couponModal").classList.remove("hidden");
+        return;
+      }
+      const togCoup = e.target.closest("[data-toggle-coupon]");
+      if (togCoup) {
+        const c = coupons.find(x => x.code === togCoup.getAttribute("data-toggle-coupon"));
+        if (c) { c.active = !c.active; saveCoupons(); refreshKPIs(); renderCoupons(); toast(c.active ? `${c.code} enabled` : `${c.code} paused`, "info"); }
+        return;
+      }
+      const stuPwBtn = e.target.closest("[data-toggle-stu-pw]");
+      if (stuPwBtn) {
+        const el = document.getElementById(stuPwBtn.getAttribute("data-toggle-stu-pw"));
+        if (el) {
+          const shown = el.getAttribute("data-shown") === "1";
+          el.textContent = shown ? "••••••••" : el.getAttribute("data-raw");
+          el.setAttribute("data-shown", shown ? "0" : "1");
+          stuPwBtn.textContent = shown ? "Show" : "Hide";
+        }
+        return;
+      }
+      const delCoup = e.target.closest("[data-del-coupon]");
+      if (delCoup) {
+        coupons = coupons.filter(x => x.code !== delCoup.getAttribute("data-del-coupon"));
+        saveCoupons(); refreshKPIs(); renderCoupons(); toast("Coupon deleted", "error");
+        return;
+      }
+    });
+
+    // Header & Add buttons
+    document.getElementById("backHomeBtn").addEventListener("click", () => switchView("hub"));
+    document.getElementById("paymentSearch").addEventListener("input", renderPayments);
+    document.getElementById("ebookSearch").addEventListener("input", renderEbooks);
+    document.getElementById("studentSearch").addEventListener("input", renderStudents);
+    document.getElementById("focusEditEbooksBtn").addEventListener("click", () => {
+      const s = document.getElementById("ebookSearch");
+      s.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => s.focus(), 250);
+    });
+
+    function openNewEbookModal() {
+      document.getElementById("ebookModalTitle").textContent = "Add New eBook";
+      document.getElementById("ebookForm").reset();
+      const tempId = "e" + Date.now();
+      document.getElementById("efId").value = tempId;
+      document.getElementById("efUrl").value = buildEbookUrl(tempId, "new-ebook");
+      document.getElementById("efThumbLabel").textContent = "Upload Image";
+      document.getElementById("efPdfLabel").textContent = "Upload PDF";
+      document.getElementById("efDescInline").innerHTML = "";
+      document.getElementById("efDescFull").innerHTML = "";
+      updateDescWordStats();
+      document.getElementById("ebookModal").classList.remove("hidden");
+      if (window.lucide) lucide.createIcons();
+    }
+    document.getElementById("addEbookBtn").addEventListener("click", openNewEbookModal);
+    document.getElementById("hubAddEbookBtn").addEventListener("click", openNewEbookModal);
+    document.getElementById("listAddEbookBtn").addEventListener("click", openNewEbookModal);
+    document.getElementById("efThumbInput").addEventListener("change", e => {
+      document.getElementById("efThumbLabel").textContent = e.target.files[0] ? e.target.files[0].name : "Upload Image";
+    });
+    document.getElementById("efPdfInput").addEventListener("change", e => {
+      document.getElementById("efPdfLabel").textContent = e.target.files[0] ? e.target.files[0].name : "Upload PDF";
+    });
+    document.getElementById("efTitle").addEventListener("input", e => {
+      const id = document.getElementById("efId").value || ("e" + Date.now());
+      document.getElementById("efUrl").value = buildEbookUrl(id, e.target.value);
+    });
+    document.getElementById("efCopyUrlBtn").addEventListener("click", () => {
+      const u = document.getElementById("efUrl").value;
+      if (u) copyTextToClipboard(u, "Unique URL copied!");
+    });
+
+    document.getElementById("addBannerBtn").addEventListener("click", () => {
+      document.getElementById("bannerModalTitle").textContent = "Add Banner";
+      document.getElementById("bannerForm").reset();
+      document.getElementById("bfId").value = "";
+      setBannerPreview("", "");
+      document.getElementById("bannerModal").classList.remove("hidden");
+      if (window.lucide) lucide.createIcons();
+    });
+    document.getElementById("bfImageInput").addEventListener("change", e => {
+      const file = e.target.files[0];
+      const errEl = document.getElementById("bfImageError");
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        errEl.textContent = "Please upload a valid image (JPG, PNG, or WebP).";
+        errEl.classList.remove("hidden");
+        e.target.value = "";
+        return;
+      }
+      if (file.size > MAX_BANNER_BYTES) {
+        errEl.textContent = `File too large (${formatBytes(file.size)}). Max allowed size is 10 MB.`;
+        errEl.classList.remove("hidden");
+        e.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const dataUrl = ev.target.result;
+        const probe = new Image();
+        probe.onload = () => {
+          const ratio = (probe.width / Math.max(1, probe.height)).toFixed(2);
+          const meta = `${file.name} • ${probe.width}×${probe.height}px (${ratio}:1) • ${formatBytes(file.size)}`;
+          setBannerPreview(dataUrl, meta);
+        };
+        probe.onerror = () => setBannerPreview(dataUrl, `${file.name} • ${formatBytes(file.size)}`);
+        probe.src = dataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+    document.getElementById("bfRemoveImgBtn").addEventListener("click", () => {
+      document.getElementById("bfImageInput").value = "";
+      setBannerPreview("", "");
+    });
+
+    document.getElementById("addCouponBtn").addEventListener("click", () => {
+      document.getElementById("couponModalTitle").textContent = "Add Discount Coupon";
+      document.getElementById("couponForm").reset();
+      document.getElementById("cfOldCode").value = "";
+      document.getElementById("couponModal").classList.remove("hidden");
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", () => {
+      localStorage.removeItem(BANNERS_KEY);
+      localStorage.removeItem(COUPONS_KEY);
+      storeState = { items: JSON.parse(JSON.stringify(DEFAULT_ITEMS)), pendingOrders: [...DEFAULT_ORDERS] };
+      banners = JSON.parse(JSON.stringify(DEFAULT_BANNERS));
+      coupons = JSON.parse(JSON.stringify(DEFAULT_COUPONS));
+      students = JSON.parse(JSON.stringify(DEFAULT_USERS));
+      saveStore(); saveBanners(); saveCoupons();
+      switchView(currentView);
+      toast("Sample data restored", "info");
+    });
+
+    // Form Submits
+    document.getElementById("ebookForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const id = document.getElementById("efId").value || ("e" + Date.now());
+      const obj = {
+        id,
+        type: "ebook",
+        title: document.getElementById("efTitle").value.trim(),
+        author: document.getElementById("efAuthor").value.trim(),
+        category: document.getElementById("efCategory").value.trim(),
+        price: Number(document.getElementById("efPrice").value),
+        mrp: Number(document.getElementById("efMrp").value),
+        units: Number(document.getElementById("efUnits").value),
+        cover: document.getElementById("efCover").value,
+        status: document.getElementById("efStatus").value,
+        description: (document.getElementById("efDescInline").innerText || "").trim(),
+        descriptionHtml: document.getElementById("efDescInline").innerHTML.trim(),
+        learners: 1,
+        rating: 4.8,
+        thumbUrl: normalizeDriveImageUrl(document.getElementById("efThumbUrl").value),
+        previewImages: [
+          normalizeDriveImageUrl(document.getElementById("efPreview1").value),
+          normalizeDriveImageUrl(document.getElementById("efPreview2").value),
+          normalizeDriveImageUrl(document.getElementById("efPreview3").value)
+        ].filter(Boolean),
+        pdfUrl: document.getElementById("efPdfUrl").value.trim(),
+        url: document.getElementById("efUrl").value.trim() || buildEbookUrl(id, document.getElementById("efTitle").value.trim()),
+        publishAt: document.getElementById("efStatus").value === "scheduled" && document.getElementById("efPublishAt").value ? new Date(document.getElementById("efPublishAt").value).toISOString() : "",
+        publishedAt: new Date().toISOString().slice(0, 10)
+      };
+      const idx = storeState.items.findIndex(i => i.id === id);
+      if (idx >= 0) storeState.items[idx] = { ...storeState.items[idx], ...obj };
+      else storeState.items.unshift(obj);
+      saveStore();
+      document.getElementById("ebookModal").classList.add("hidden");
+      refreshKPIs(); renderEbooks();
+      toast(idx >= 0 ? "eBook updated!" : "New eBook added!", "success");
+    });
+
+    document.getElementById("bannerForm").addEventListener("submit", e => {
+      e.preventDefault();
+      if (!pendingBannerImgData) {
+        const errEl = document.getElementById("bfImageError");
+        errEl.textContent = "Please upload a banner image (max 10 MB).";
+        errEl.classList.remove("hidden");
+        return;
+      }
+      const id = document.getElementById("bfId").value || ("b" + Date.now());
+      const existing = banners.find(b => b.id === id);
+      const obj = {
+        id,
+        badge: existing ? existing.badge : "BANNER",
+        title: existing ? existing.title : ("Banner " + (banners.length + 1)),
+        subtitle: "",
+        theme: existing ? existing.theme : "from-[#1C375B] to-[#3B82F6]",
+        active: existing ? existing.active : true,
+        imageData: pendingBannerImgData,
+        metaText: pendingBannerMeta || ""
+      };
+      const idx = banners.findIndex(b => b.id === id);
+      if (idx >= 0) banners[idx] = obj;
+      else banners.unshift(obj);
+      saveBanners();
+      document.getElementById("bannerModal").classList.add("hidden");
+      refreshKPIs(); renderBanners();
+      toast(idx >= 0 ? "Banner updated!" : "Banner uploaded!", "success");
+    });
+
+    document.getElementById("couponForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const oldCode = document.getElementById("cfOldCode").value;
+      const code = document.getElementById("cfCode").value.trim().toUpperCase();
+      const obj = {
+        code,
+        type: document.getElementById("cfType").value,
+        value: Number(document.getElementById("cfValue").value),
+        used: Number(document.getElementById("cfUsed").value || 0),
+        active: document.getElementById("cfActive").value === "true"
+      };
+      if (oldCode) coupons = coupons.filter(c => c.code !== oldCode);
+      coupons = coupons.filter(c => c.code !== code);
+      coupons.unshift(obj);
+      saveCoupons();
+      document.getElementById("couponModal").classList.add("hidden");
+      refreshKPIs(); renderCoupons();
+      toast(`Coupon ${code} saved!`, "success");
+    });
+
+    // ==================== RICH TEXT LONG DESCRIPTION EDITOR ====================
+    function updateDescWordStats() {
+      const inlineEl = document.getElementById("efDescInline");
+      const fullEl = document.getElementById("efDescFull");
+      const inlineTxt = (inlineEl ? inlineEl.innerText : "").trim();
+      const inlineWords = inlineTxt ? inlineTxt.split(/\s+/).length : 0;
+      const statsEl = document.getElementById("efDescStats");
+      if (statsEl) statsEl.textContent = `${inlineWords} words`;
+
+      const fullTxt = (fullEl ? fullEl.innerText : "").trim();
+      const fullWords = fullTxt ? fullTxt.split(/\s+/).length : 0;
+      const fullStatsEl = document.getElementById("descFullStats");
+      if (fullStatsEl) fullStatsEl.textContent = `${fullWords} words • ${fullTxt.length} chars`;
+    }
+
+    document.getElementById("efDescInline").addEventListener("input", () => {
+      document.getElementById("efDesc").value = document.getElementById("efDescInline").innerText.trim();
+      updateDescWordStats();
+    });
+    document.getElementById("efDescFull").addEventListener("input", updateDescWordStats);
+
+    document.getElementById("openFullDescEditorBtn").addEventListener("click", () => {
+      document.getElementById("efDescFull").innerHTML = document.getElementById("efDescInline").innerHTML;
+      document.getElementById("descEditorOverlay").classList.remove("hidden");
+      updateDescWordStats();
+      setTimeout(() => document.getElementById("efDescFull").focus(), 100);
+      if (window.lucide) lucide.createIcons();
+    });
+
+    function closeFullDescEditor(save = true) {
+      if (save) {
+        document.getElementById("efDescInline").innerHTML = document.getElementById("efDescFull").innerHTML;
+        document.getElementById("efDesc").value = document.getElementById("efDescInline").innerText.trim();
+      }
+      document.getElementById("descEditorOverlay").classList.add("hidden");
+      updateDescWordStats();
+    }
+    document.getElementById("descEditorDoneBtn").addEventListener("click", () => {
+      closeFullDescEditor(true);
+      toast("Long description saved!", "success");
+    });
+    document.getElementById("descEditorBackBtn").addEventListener("click", () => closeFullDescEditor(true));
+
+    document.addEventListener("click", e => {
+      const cmdBtn = e.target.closest("[data-rte]");
+      if (cmdBtn) {
+        e.preventDefault();
+        const target = document.getElementById(cmdBtn.getAttribute("data-target"));
+        if (target) target.focus();
+        try { document.execCommand(cmdBtn.getAttribute("data-rte"), false, null); } catch {}
+        updateDescWordStats();
+        return;
+      }
+      const blkBtn = e.target.closest("[data-rte-block]");
+      if (blkBtn) {
+        e.preventDefault();
+        const target = document.getElementById(blkBtn.getAttribute("data-target"));
+        if (target) target.focus();
+        try { document.execCommand("formatBlock", false, blkBtn.getAttribute("data-rte-block")); } catch {}
+        updateDescWordStats();
+      }
+    });
+
+    // ==================== PASSWORD-ONLY ADMIN LOCK ====================
+    const ADMIN_PASSWORD_HASH = "071e80214bcac3b4fd842b62a50ad9f807f004454feede6ad83d594bcbd906b1";
+    async function sha256Hex(text) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    const ADMIN_SESSION_KEY = "learnvault_admin_unlocked_v2";
+
+    function showAdminAuthMsg(text, isError = true) {
+      const el = document.getElementById("adminAuthMsg");
+      el.textContent = text;
+      el.className = `text-xs font-semibold px-3 py-2 rounded-xl ${isError ? "bg-red-50 text-red-700 border border-red-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}`;
+      el.classList.remove("hidden");
+    }
+
+    function setAdminUnlocked(unlocked) {
+      const overlay = document.getElementById("adminAuthOverlay");
+      const wrap = document.getElementById("adminProfileWrap");
+      if (unlocked) {
+        overlay.classList.add("hidden");
+        wrap.classList.remove("hidden");
+        document.getElementById("adminProfileBtn").textContent = "A";
+        document.body.style.overflow = "";
+      } else {
+        overlay.classList.remove("hidden");
+        wrap.classList.add("hidden");
+        document.getElementById("adminProfileMenu").classList.add("hidden");
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.getElementById("adminTogglePassBtn").addEventListener("click", () => {
+      const inp = document.getElementById("adminPassInput");
+      inp.type = inp.type === "password" ? "text" : "password";
+    });
+
+    document.getElementById("adminProfileBtn").addEventListener("click", e => {
+      e.stopPropagation();
+      document.getElementById("adminProfileMenu").classList.toggle("hidden");
+    });
+    document.addEventListener("click", e => {
+      const wrap = document.getElementById("adminProfileWrap");
+      if (wrap && !wrap.contains(e.target)) {
+        document.getElementById("adminProfileMenu").classList.add("hidden");
+      }
+    });
+
+    document.getElementById("adminLoginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const pass = document.getElementById("adminPassInput").value.trim();
+      const hashed = await sha256Hex(pass);
+      if (hashed === ADMIN_PASSWORD_HASH) {
+        document.getElementById("adminAuthMsg").classList.add("hidden");
+        try { localStorage.setItem(ADMIN_SESSION_KEY, "1"); } catch {}
+        setAdminUnlocked(true);
+        toast("Admin Panel unlocked!", "success");
+      } else {
+        showAdminAuthMsg("Incorrect password. Please try again.");
+        document.getElementById("adminPassInput").select();
+      }
+    });
+
+    document.getElementById("adminLogoutBtn").addEventListener("click", () => {
+      try { localStorage.removeItem(ADMIN_SESSION_KEY); } catch {}
+      document.getElementById("adminLoginForm").reset();
+      document.getElementById("adminAuthMsg").classList.add("hidden");
+      setAdminUnlocked(false);
+      toast("Admin Panel locked", "info");
+    });
+
+    // Init
+    loadData();
+    ensureEbookUrls();
+    switchView("hub");
+    try {
+      setAdminUnlocked(localStorage.getItem(ADMIN_SESSION_KEY) === "1");
+    } catch {
+      setAdminUnlocked(false);
+    }
+
+    function updateEfThumbPreview() {
+      const inp = document.getElementById("efThumbUrl");
+      const img = document.getElementById("efThumbPreview");
+      const info = document.getElementById("efThumbRatioInfo");
+      if (!inp || !img || !info) return;
+      const url = normalizeDriveImageUrl(inp.value);
+      if (!url) {
+        img.classList.add("hidden");
+        info.textContent = "Recommended: 900×1200 px (3:4) or 1080×1920 px (9:16)";
+        return;
+      }
+      img.onload = () => {
+        img.classList.remove("hidden");
+        const w = img.naturalWidth, h = img.naturalHeight;
+        if (w && h) info.textContent = `Detected: ${w}×${h} px (Ratio ${(w/h).toFixed(2)}:1)`;
+      };
+      img.onerror = () => {
+        img.classList.add("hidden");
+        info.textContent = "Image preview unavailable — verify public link.";
+      };
+      img.src = url;
+    }
+    const efThumbUrlEl = document.getElementById("efThumbUrl");
+    if (efThumbUrlEl) efThumbUrlEl.addEventListener("input", updateEfThumbPreview);
+
+  
+    async function sbUpdateOrderStatus(ord, status) {
+      if (!sbClient || !ord) return;
+      try {
+        await sbClient.from("qurick_orders").update({ status }).eq("order_id", ord.orderId);
+        if (status === "Approved" && ord.userEmail && ord.itemId) {
+          const { data: uRow } = await sbClient.from("qurick_users").select("owned_ids").eq("email", ord.userEmail.toLowerCase()).maybeSingle();
+          const owned = Array.isArray(uRow?.owned_ids) ? uRow.owned_ids : [];
+          if (!owned.includes(ord.itemId)) owned.push(ord.itemId);
+          await sbClient.from("qurick_users").update({ owned_ids: owned, updated_at: new Date().toISOString() }).eq("email", ord.userEmail.toLowerCase());
+        }
+      } catch (e) {}
+    }
+
+    async function sbAdminPullAll() {
+      if (!sbClient) return;
+      try {
+        const { data: storeRows } = await sbClient.from("qurick_store").select("id, data");
+        if (Array.isArray(storeRows)) {
+          storeRows.forEach(r => {
+            if (r.id === "main" && r.data && Array.isArray(r.data.items) && r.data.items.length) {
+              storeState.items = r.data.items;
+            }
+            if (r.id === "banners" && Array.isArray(r.data)) banners = r.data;
+            if (r.id === "coupons" && Array.isArray(r.data)) coupons = r.data;
+            if (r.id === "about" && r.data && typeof r.data === "object") {
+              aboutData = { ...DEFAULT_ABOUT, ...r.data };
+              try { localStorage.setItem(ABOUT_KEY, JSON.stringify(aboutData)); } catch (e) {}
+            }
+            if (r.id === "contact" && r.data && typeof r.data === "object") {
+              contactData = { ...DEFAULT_CONTACT, ...r.data };
+              try { localStorage.setItem(CONTACT_KEY, JSON.stringify(contactData)); } catch (e) {}
+            }
+            if (r.id === "pages" && Array.isArray(r.data)) {
+              customPages = r.data;
+              try { localStorage.setItem(PAGES_KEY, JSON.stringify(customPages)); } catch (e) {}
+            }
+          });
+        }
+        const { data: userRows } = await sbClient.from("qurick_users").select("*").order("joined_at", { ascending: false });
+        if (Array.isArray(userRows) && userRows.length) {
+          students = userRows.map(u => ({
+            name: u.name || "Student",
+            email: u.email || "",
+            dob: u.dob || "—",
+            password: "Encrypted (Supabase)",
+            joined: u.joined_at || "—",
+            ownedCount: Array.isArray(u.owned_ids) ? u.owned_ids.length : 0
+          }));
+        }
+        const { data: orderRows } = await sbClient.from("qurick_orders").select("*").order("created_at", { ascending: false });
+        if (Array.isArray(orderRows) && orderRows.length) {
+          storeState.pendingOrders = orderRows.map(o => ({
+            orderId: o.order_id,
+            user: `${o.user_name || "Student"} (${o.user_email || ""})`,
+            userEmail: o.user_email || "",
+            itemId: o.item_id || "",
+            title: o.item_title || "eBook",
+            amount: Number(o.amount || 0),
+            couponCode: o.coupon_code || "",
+            studentName: o.user_name || "Student",
+            utr: o.utr || "",
+            proofUrl: o.screenshot_data || "",
+            screenshot: o.screenshot_data || "",
+            status: o.status || "Pending Admin Approval",
+            createdAt: o.created_at || ""
+          }));
+        }
+        refreshKPIs();
+        renderPayments();
+        renderEbooks();
+        renderStudents();
+      } catch (e) {}
+    }
+
+  
+    const ABOUT_KEY = "learnvault_about_v1";
+    const DEFAULT_ABOUT = {
+      badge: "About QURICK",
+      title: "A Modern Learning Hub for eBooks, Courses & Exam Growth",
+      bodyHtml: "<p>QURICK ko khaas students, self-learners aur creators ke liye design kiya gaya hai jahan quality study material, concise PDF eBooks aur practical skill courses ek hi clean aur fast platform par milte hain.</p><p>Har eBook carefully structured chapters, simple explanations aur exam-focused summaries ke saath taiyar ki gayi hai taaki kam time mein zyada clarity aur behtar results mil sakein.</p>",
+      highlights: [
+        "Instant PDF Access & Mobile-Friendly Reading",
+        "Verified Exam-Focused Study Material",
+        "Fast Support & Safe UPI Checkout"
+      ],
+      email: "support@qurick.in",
+      whatsapp: ""
+    };
+    let aboutData = { ...DEFAULT_ABOUT };
+    try {
+      const sa = JSON.parse(localStorage.getItem(ABOUT_KEY) || "null");
+      if (sa && typeof sa === "object") aboutData = { ...DEFAULT_ABOUT, ...sa };
+    } catch (e) {}
+
+    function renderAboutEditor() {
+      document.getElementById("abBadge").value = aboutData.badge || "";
+      document.getElementById("abTitle").value = aboutData.title || "";
+      document.getElementById("abBodyEditor").innerHTML = aboutData.bodyHtml || "";
+      const h = Array.isArray(aboutData.highlights) ? aboutData.highlights : [];
+      document.getElementById("abHigh1").value = h[0] || "";
+      document.getElementById("abHigh2").value = h[1] || "";
+      document.getElementById("abHigh3").value = h[2] || "";
+      document.getElementById("abEmail").value = aboutData.email || "";
+      document.getElementById("abWhatsapp").value = aboutData.whatsapp || "";
+    }
+
+    document.getElementById("aboutForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      aboutData = {
+        badge: document.getElementById("abBadge").value.trim() || "About QURICK",
+        title: document.getElementById("abTitle").value.trim(),
+        bodyHtml: document.getElementById("abBodyEditor").innerHTML.trim(),
+        highlights: [
+          document.getElementById("abHigh1").value.trim(),
+          document.getElementById("abHigh2").value.trim(),
+          document.getElementById("abHigh3").value.trim()
+        ].filter(Boolean),
+        email: document.getElementById("abEmail").value.trim(),
+        whatsapp: document.getElementById("abWhatsapp").value.trim()
+      };
+      try { localStorage.setItem(ABOUT_KEY, JSON.stringify(aboutData)); } catch (e) {}
+      if (sbClient) {
+        try {
+          await sbClient.from("qurick_store").upsert({ id: "about", data: aboutData, updated_at: new Date().toISOString() });
+        } catch (err) {}
+      }
+      toast("About Us saved & synced live!", "success");
+    });
+
+  
+    const CONTACT_KEY = "learnvault_contact_v1";
+    const DEFAULT_CONTACT = {
+      title: "Contact Us",
+      description: "Have questions about eBooks, UPI payments, or your account? Reach out to our support team anytime.",
+      email: "support@qurick.in",
+      whatsapp: "",
+      hours: "Mon–Sat, 9:00 AM – 8:00 PM IST",
+      pageUrl: "",
+      pdfUrl: "",
+      pdfData: "",
+      pdfName: ""
+    };
+    let contactData = { ...DEFAULT_CONTACT };
+    let pendingContactPdfData = "";
+    let pendingContactPdfName = "";
+    try {
+      const sc = JSON.parse(localStorage.getItem(CONTACT_KEY) || "null");
+      if (sc && typeof sc === "object") contactData = { ...DEFAULT_CONTACT, ...sc };
+    } catch (e) {}
+
+    function renderContactEditor() {
+      document.getElementById("ctTitle").value = contactData.title || "Contact Us";
+      document.getElementById("ctPdfUrl").value = contactData.pdfUrl || "";
+      document.getElementById("ctPageUrl").value = contactData.pageUrl || "";
+      document.getElementById("ctEmail").value = contactData.email || "";
+      document.getElementById("ctWhatsapp").value = contactData.whatsapp || "";
+      document.getElementById("ctHours").value = contactData.hours || "";
+      document.getElementById("ctDesc").value = contactData.description || "";
+      pendingContactPdfData = contactData.pdfData || "";
+      pendingContactPdfName = contactData.pdfName || "";
+      document.getElementById("ctPdfFileLabel").textContent = pendingContactPdfName ? `Uploaded: ${pendingContactPdfName}` : "Upload PDF File";
+    }
+
+    document.getElementById("ctPdfFileInput").addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        toast("PDF is over 5 MB — please use Google Drive PDF Link instead.", "error");
+        e.target.value = "";
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = ev => {
+        pendingContactPdfData = ev.target.result || "";
+        pendingContactPdfName = file.name;
+        document.getElementById("ctPdfFileLabel").textContent = `Uploaded: ${file.name}`;
+        toast("Contact PDF attached!", "success");
+      };
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("ctClearPdfBtn").addEventListener("click", () => {
+      pendingContactPdfData = "";
+      pendingContactPdfName = "";
+      document.getElementById("ctPdfFileInput").value = "";
+      document.getElementById("ctPdfUrl").value = "";
+      document.getElementById("ctPdfFileLabel").textContent = "Upload PDF File";
+      toast("Contact PDF cleared.", "info");
+    });
+
+    document.getElementById("contactForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      contactData = {
+        title: document.getElementById("ctTitle").value.trim() || "Contact Us",
+        pdfUrl: document.getElementById("ctPdfUrl").value.trim(),
+        pageUrl: document.getElementById("ctPageUrl").value.trim(),
+        pdfData: pendingContactPdfData || "",
+        pdfName: pendingContactPdfName || "",
+        email: document.getElementById("ctEmail").value.trim(),
+        whatsapp: document.getElementById("ctWhatsapp").value.trim(),
+        hours: document.getElementById("ctHours").value.trim(),
+        description: document.getElementById("ctDesc").value.trim()
+      };
+      try { localStorage.setItem(CONTACT_KEY, JSON.stringify(contactData)); } catch (e) {}
+      if (sbClient) {
+        try {
+          await sbClient.from("qurick_store").upsert({ id: "contact", data: contactData, updated_at: new Date().toISOString() });
+        } catch (err) {}
+      }
+      toast("Contact Us page saved & synced live!", "success");
+    });
+
+  
+    const PAGES_KEY = "learnvault_pages_v1";
+    let customPages = [];
+    try {
+      const sp = JSON.parse(localStorage.getItem(PAGES_KEY) || "null");
+      if (Array.isArray(sp)) customPages = sp;
+    } catch (e) {}
+
+    async function saveCustomPages() {
+      try { localStorage.setItem(PAGES_KEY, JSON.stringify(customPages)); } catch (e) {}
+      if (sbClient) {
+        try {
+          await sbClient.from("qurick_store").upsert({ id: "pages", data: customPages, updated_at: new Date().toISOString() });
+        } catch (err) {}
+      }
+    }
+
+    function renderPagesList() {
+      const list = document.getElementById("pagesList");
+      const badge = document.getElementById("badgePages");
+      if (badge) badge.textContent = `${customPages.length + 2} Pages`;
+      if (!list) return;
+      const builtInHtml = `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <div class="font-extrabold text-sm text-slate-900">About Us <span class="ml-1.5 px-2 py-0.5 rounded-full bg-[#EAF0F7] text-[#1C375B] text-[10px]">Default</span></div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Shown on Homepage, Sidebar &amp; Footer Labels</div>
+          </div>
+          <button type="button" data-open="about" class="px-3.5 py-2 rounded-xl bg-[#EAF0F7] text-[#1C375B] text-xs font-bold hover:opacity-90">Edit Full Page</button>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-center justify-between gap-3">
+          <div>
+            <div class="font-extrabold text-sm text-slate-900">Contact Us <span class="ml-1.5 px-2 py-0.5 rounded-full bg-[#EAF0F7] text-[#1C375B] text-[10px]">Default</span></div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Shown in Sidebar &amp; Footer Labels (Supports PDF/Page Link Embed)</div>
+          </div>
+          <button type="button" data-open="contact" class="px-3.5 py-2 rounded-xl bg-[#EAF0F7] text-[#1C375B] text-xs font-bold hover:opacity-90">Edit Full Page</button>
+        </div>`;
+
+      const customHtml = customPages.map(pg => `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-slate-900 truncate">${esc(pg.title)}</div>
+            <div class="flex flex-wrap items-center gap-1.5 mt-1">
+              ${pg.showSidebar ? '<span class="px-2 py-0.5 rounded-full bg-[#EAF0F7] text-[#1C375B] text-[10px] font-bold">Sidebar</span>' : ''}
+              ${pg.showFooter ? '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-bold">Footer Label</span>' : ''}
+              ${pg.pdfUrl ? '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">Embedded PDF/Link</span>' : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" data-edit-page="${esc(pg.id)}" class="px-3 py-1.5 rounded-xl bg-[#EAF0F7] text-[#1C375B] text-xs font-bold">Edit</button>
+            <button type="button" data-del-page="${esc(pg.id)}" class="px-3 py-1.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold">Delete</button>
+          </div>
+        </div>`).join("");
+
+      list.innerHTML = builtInHtml + customHtml;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openPageEditor(pg) {
+      document.getElementById("pageEditorModalTitle").textContent = pg ? `Edit: ${pg.title}` : "Add New Page";
+      document.getElementById("pgId").value = pg ? pg.id : "";
+      document.getElementById("pgTitle").value = pg ? pg.title : "";
+      document.getElementById("pgShowSidebar").checked = pg ? pg.showSidebar !== false : true;
+      document.getElementById("pgShowFooter").checked = pg ? pg.showFooter !== false : true;
+      document.getElementById("pgPdfUrl").value = pg ? (pg.pdfUrl || "") : "";
+      document.getElementById("pgBodyEditor").innerHTML = pg ? (pg.bodyHtml || "") : "";
+      document.getElementById("pageEditorModal").classList.remove("hidden");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    const addNewPageBtn = document.getElementById("addNewPageBtn");
+    if (addNewPageBtn) addNewPageBtn.addEventListener("click", () => openPageEditor(null));
+
+    document.getElementById("pageEditorForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const id = document.getElementById("pgId").value || ("pg_" + Date.now());
+      const obj = {
+        id,
+        title: document.getElementById("pgTitle").value.trim(),
+        showSidebar: document.getElementById("pgShowSidebar").checked,
+        showFooter: document.getElementById("pgShowFooter").checked,
+        pdfUrl: document.getElementById("pgPdfUrl").value.trim(),
+        bodyHtml: document.getElementById("pgBodyEditor").innerHTML.trim(),
+        updatedAt: new Date().toISOString()
+      };
+      const idx = customPages.findIndex(x => x.id === id);
+      if (idx >= 0) customPages[idx] = obj;
+      else customPages.push(obj);
+      await saveCustomPages();
+      document.getElementById("pageEditorModal").classList.add("hidden");
+      renderPagesList();
+      toast(idx >= 0 ? "Page updated & synced!" : "New page published!", "success");
+    });
+
+    // Extra Blogger toolbar actions (Link, Image, Text Color) + Edit/Delete page buttons
+    document.addEventListener("click", async e => {
+      const linkBtn = e.target.closest("[data-rte-link]");
+      if (linkBtn) {
+        window._rteModalState = { mode: "link", targetId: linkBtn.getAttribute("data-rte-link") };
+        document.getElementById("rteUrlTitle").textContent = "Insert Link URL";
+        document.getElementById("rteUrlInput").value = "";
+        document.getElementById("rteUrlModal").classList.remove("hidden");
+        document.getElementById("rteUrlInput").focus();
+        return;
+      }
+      const imgBtn = e.target.closest("[data-rte-img]");
+      if (imgBtn) {
+        window._rteModalState = { mode: "img", targetId: imgBtn.getAttribute("data-rte-img") };
+        document.getElementById("rteUrlTitle").textContent = "Insert Image URL";
+        document.getElementById("rteUrlInput").value = "";
+        document.getElementById("rteUrlModal").classList.remove("hidden");
+        document.getElementById("rteUrlInput").focus();
+        return;
+      }
+      const ep = e.target.closest("[data-edit-page]");
+      if (ep) {
+        const pg = customPages.find(x => x.id === ep.getAttribute("data-edit-page"));
+        if (pg) openPageEditor(pg);
+        return;
+      }
+      const dp = e.target.closest("[data-del-page]");
+      if (dp) {
+        customPages = customPages.filter(x => x.id !== dp.getAttribute("data-del-page"));
+        await saveCustomPages();
+        renderPagesList();
+        toast("Page deleted.", "info");
+        return;
+      }
+    });
+    document.addEventListener("input", e => {
+      const clr = e.target.closest("[data-rte-color]");
+      if (clr) {
+        const target = document.getElementById(clr.getAttribute("data-rte-color"));
+        if (target) { target.focus(); document.execCommand("foreColor", false, clr.value); }
+      }
+    });
+
+
+    document.getElementById("rteUrlForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const st = window._rteModalState;
+      const url = document.getElementById("rteUrlInput").value.trim();
+      document.getElementById("rteUrlModal").classList.add("hidden");
+      if (!st || !url) return;
+      const target = document.getElementById(st.targetId);
+      if (!target) return;
+      target.focus();
+      if (st.mode === "link") document.execCommand("createLink", false, url);
+      else document.execCommand("insertImage", false, normalizeDriveImageUrl(url));
+    });
+
+    // Pull latest Supabase data AFTER all state variables are initialized
+    
+    function toggleScheduleInput() {
+      const sel = document.getElementById("efStatus");
+      const wrap = document.getElementById("efScheduleWrap");
+      if (sel && wrap) wrap.classList.toggle("hidden", sel.value !== "scheduled");
+    }
+    const efStatusEl = document.getElementById("efStatus");
+    if (efStatusEl) efStatusEl.addEventListener("change", toggleScheduleInput);
+
+    function toLocalDatetimeValue(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      const pad = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    }
+
+    function renderScheduleQueue() {
+      const list = document.getElementById("scheduleList");
+      const badge = document.getElementById("badgeSchedule");
+      const now = Date.now();
+      const scheduled = storeState.items.filter(i => i.status === "scheduled" && i.publishAt && new Date(i.publishAt).getTime() > now);
+      if (badge) badge.textContent = `${scheduled.length} Scheduled`;
+      if (!list) return;
+
+      const sorted = [...storeState.items].sort((x, y) => {
+        const score = it => (it.status === "scheduled" && it.publishAt && new Date(it.publishAt).getTime() > now) ? 0 : it.status === "draft" ? 1 : 2;
+        return score(x) - score(y);
+      });
+
+      list.innerHTML = sorted.map(it => {
+        const isSchedFuture = it.status === "scheduled" && it.publishAt && new Date(it.publishAt).getTime() > now;
+        const statusBadge = isSchedFuture
+          ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">Scheduled: ${esc(new Date(it.publishAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }))}</span>`
+          : it.status === "draft"
+            ? `<span class="px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px] font-extrabold">Draft (Hidden)</span>`
+            : `<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Live Now</span>`;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="min-w-0 space-y-1">
+              <div class="font-extrabold text-sm text-slate-900 truncate">${esc(it.title)}</div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
+                ${statusBadge}
+                <span>Price: ${inr(it.price)}</span>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <input type="datetime-local" data-sched-input="${esc(it.id)}" value="${esc(toLocalDatetimeValue(it.publishAt))}" class="px-2.5 py-1.5 border border-slate-300 rounded-xl text-xs font-semibold bg-slate-50" />
+              <button type="button" data-save-sched="${esc(it.id)}" class="px-3 py-1.5 rounded-xl bg-[#EAF0F7] text-[#1C375B] text-xs font-bold hover:opacity-90">Set Time</button>
+              <button type="button" data-publish-now="${esc(it.id)}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Publish Now</button>
+            </div>
+          </div>`;
+      }).join("");
+      if (window.lucide) lucide.createIcons();
+    }
+
+    const schedAddNewBtn = document.getElementById("schedAddNewBtn");
+    if (schedAddNewBtn) {
+      schedAddNewBtn.addEventListener("click", () => {
+        const addBtn = document.getElementById("hubAddEbookBtn");
+        if (addBtn) addBtn.click();
+        setTimeout(() => {
+          const sel = document.getElementById("efStatus");
+          if (sel) { sel.value = "scheduled"; toggleScheduleInput(); }
+        }, 60);
+      });
+    }
+
+    document.addEventListener("click", e => {
+      const saveSched = e.target.closest("[data-save-sched]");
+      if (saveSched) {
+        const id = saveSched.getAttribute("data-save-sched");
+        const inp = document.querySelector(`[data-sched-input="${id}"]`);
+        const it = storeState.items.find(x => x.id === id);
+        if (!it || !inp || !inp.value) return toast("Please pick a date & time first.", "error");
+        it.status = "scheduled";
+        it.publishAt = new Date(inp.value).toISOString();
+        saveStore();
+        renderScheduleQueue();
+        renderEbooks();
+        toast(`Scheduled for ${new Date(it.publishAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}!`, "success");
+        return;
+      }
+      const pubNow = e.target.closest("[data-publish-now]");
+      if (pubNow) {
+        const id = pubNow.getAttribute("data-publish-now");
+        const it = storeState.items.find(x => x.id === id);
+        if (!it) return;
+        it.status = "published";
+        it.publishAt = "";
+        saveStore();
+        renderScheduleQueue();
+        renderEbooks();
+        toast(`${it.title} is now LIVE!`, "success");
+      }
+    });
+
+    sbAdminPullAll().then(() => { renderPagesList(); renderScheduleQueue(); });
+
+  </script>
+
+  <!-- In-Page Insert Link / Image URL Modal (Blogger Toolbar) -->
+  <div id="rteUrlModal" class="hidden fixed inset-0 z-[70] bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <form id="rteUrlForm" class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 space-y-3.5 text-sm">
+      <div class="flex items-center justify-between">
+        <h3 id="rteUrlTitle" class="font-extrabold text-slate-900">Insert URL</h3>
+        <button type="button" data-close="rteUrlModal" class="p-1 rounded-lg hover:bg-slate-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <input id="rteUrlInput" type="url" required placeholder="https://..." class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#1C375B]/20 focus:border-[#1C375B]" />
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-close="rteUrlModal" class="py-2.5 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-700 text-xs">Cancel</button>
+        <button type="submit" class="py-2.5 rounded-xl brand-bg text-white font-bold text-xs">Insert</button>
+      </div>
+    </form>
+  </div>
+
+</body>
+</html>
